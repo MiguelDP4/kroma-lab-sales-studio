@@ -56,9 +56,12 @@ export function buildClientStatementData(client, orders = []) {
 
     rawItems.forEach((it) => {
       const itemQty = Number(it.qty || 0);
-      const itemMeters = Number(it.actualLinearMeters || 0) > 0
-        ? Number(it.actualLinearMeters)
-        : (rawItems.length === 1 ? orderMeters : 0);
+      const rawItemMeters = Number(it.actualLinearMeters || 0);
+      // Para órdenes de 1 sola estampa, el metraje facturable de la orden es la fuente de verdad
+      // (evita descuadres en pedidos históricos donde actualLinearMeters quedó con el valor por defecto).
+      const itemMeters = (rawItems.length === 1 && orderMeters > 0)
+        ? orderMeters
+        : (rawItemMeters > 0 ? rawItemMeters : 0);
       const subtotalQ = Number((itemMeters * unitRateQ).toFixed(2));
       totalPieces += itemQty;
 
