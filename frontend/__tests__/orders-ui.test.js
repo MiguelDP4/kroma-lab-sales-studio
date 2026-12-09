@@ -161,7 +161,11 @@ describe('Orders View — Interfaz de Pedidos y Hoja de Taller Audley', () => {
     document.getElementById('manualItemQty').value = '50';
     document.getElementById('manualItemWidth').value = '10';
     document.getElementById('manualItemHeight').value = '10';
-    document.getElementById('manualMeters').value = '2.5';
+    const itemMetersInp = document.getElementById('manualItemMeters');
+    itemMetersInp.value = '2.50';
+    itemMetersInp.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(document.getElementById('manualMeters').disabled).toBe(true);
+    expect(document.getElementById('manualMeters').value).toBe('2.50');
     document.getElementById('manualTotalQ').value = '287.50';
     document.getElementById('manualPaymentStatus').value = PAYMENT_STATUS.PAID;
     document.getElementById('manualCheckCutting').checked = true;
@@ -347,7 +351,7 @@ describe('Orders View — Interfaz de Pedidos y Hoja de Taller Audley', () => {
     document.getElementById('manualItemQty').value = '';
     document.getElementById('manualItemWidth').value = '';
     document.getElementById('manualItemHeight').value = '';
-    document.getElementById('manualMeters').value = '';
+    document.getElementById('manualItemMeters').value = '';
     document.getElementById('manualTotalQ').value = '';
     document.getElementById('manualPaymentStatus').value = '';
     document.getElementById('manualNotes').value = '';
@@ -1172,6 +1176,7 @@ describe('Tarjetas Responsivas Estilo Despacho (<= 1200px)', () => {
       const editModal = document.getElementById('editOrderModal');
       expect(editModal.style.display).toBe('block');
       expect(document.getElementById('editOrderCodeBadge').textContent).toBe('#KL-00042');
+      expect(document.getElementById('editOrderMeters').disabled).toBe(true);
 
       const firstRow = document.querySelector('#editOrderItemsList .edit-order-item-row');
       expect(firstRow).not.toBeNull();
@@ -1260,6 +1265,37 @@ describe('Tarjetas Responsivas Estilo Despacho (<= 1200px)', () => {
 
       document.getElementById('btnCloseOrderArtLightbox').click();
       expect(artModal.style.display).toBe('none');
+    });
+
+    it('sincroniza metraje de la estampa al abrir edición en una orden heredada de 1 ítem desincronizado y mantiene Metros Totales deshabilitado', () => {
+      const legacyOrder = ordersStore.createOrder({
+        customer: { name: 'Arte Modelo Dubois', company: 'Arte Modelo Dubois', phone: '+502 4707-8909' },
+        cartTotals: { totalBillableMeters: 10.04, tierRate: 75.0, materialTotalQ: 753.0, cuttingTotalQ: 0, grandTotalQ: 753.0 },
+        items: [
+          {
+            title: 'San Miguel Arcangel',
+            widthCm: 14,
+            heightCm: 10,
+            qty: 200,
+            actualLinearMeters: 1.5, // Valor legacy desincronizado
+          },
+        ],
+      });
+
+      const btnEdit = document.querySelector(`.btn-edit-order[data-order-id="${legacyOrder.id}"]`);
+      expect(btnEdit).not.toBeNull();
+      btnEdit.click();
+
+      const editMetersInput = document.getElementById('editOrderMeters');
+      const firstRowMeters = document.querySelector('#editOrderItemsList .edit-item-meters');
+      expect(editMetersInput.disabled).toBe(true);
+      expect(editMetersInput.value).toBe('10.04');
+      expect(firstRowMeters.value).toBe('10.04');
+
+      document.getElementById('formEditOrder').dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+      const saved = ordersStore.getOrderById(legacyOrder.id);
+      expect(saved.items[0].actualLinearMeters).toBe(10.04);
+      expect(saved.metrics.totalBillableMeters).toBe(10.04);
     });
   });
 });
