@@ -490,8 +490,8 @@ export const ordersView = {
                 <input type="number" id="manualUnitRateQ" class="input-control" value="115.00" min="1" max="500" step="0.5" required>
               </div>
               <div class="form-group">
-                <label class="form-label" for="manualMeters">Metros Totales:</label>
-                <input type="number" id="manualMeters" class="input-control" value="1.50" min="0.01" max="100" step="0.01" required>
+                <label class="form-label" for="manualMeters">Metros Totales (suma automática):</label>
+                <input type="number" id="manualMeters" class="input-control" value="1.50" min="0.01" max="100" step="0.01" readonly disabled style="opacity: 0.78; cursor: not-allowed; background: var(--bg-surface-elevated);" title="Se calcula automáticamente sumando los metros ocupados de cada estampa">
               </div>
             </div>
 
@@ -576,8 +576,8 @@ export const ordersView = {
                 <input type="number" id="editOrderUnitRateQ" class="input-control" min="1" max="500" step="0.5" required>
               </div>
               <div class="form-group">
-                <label class="form-label" for="editOrderMeters">Metros Totales:</label>
-                <input type="number" id="editOrderMeters" class="input-control" min="0.01" max="500" step="0.01" required>
+                <label class="form-label" for="editOrderMeters">Metros Totales (suma automática):</label>
+                <input type="number" id="editOrderMeters" class="input-control" min="0.01" max="500" step="0.01" readonly disabled style="opacity: 0.78; cursor: not-allowed; background: var(--bg-surface-elevated);" title="Se calcula automáticamente sumando los metros ocupados de cada estampa">
               </div>
             </div>
 
@@ -787,12 +787,12 @@ export const ordersView = {
       return { stickersPerRow, rows, actualLinearMeters };
     }
 
-    function recalculateEditOrderTotals(syncMetersFromItems = true) {
+    function recalculateEditOrderTotals() {
       const rate = parseFloat(editUnitRateInput?.value) || 115.0;
       const includeCutting = Boolean(editCuttingCheckbox?.checked);
 
-      let totalMeters = parseFloat(editMetersInput?.value) || 0;
-      if (syncMetersFromItems && editItemsList) {
+      let totalMeters = 0;
+      if (editItemsList) {
         const meterInputs = editItemsList.querySelectorAll('.edit-item-meters');
         if (meterInputs.length > 0) {
           totalMeters = Array.from(meterInputs).reduce((sum, inp) => sum + (parseFloat(inp.value) || 0), 0);
@@ -852,9 +852,15 @@ export const ordersView = {
       const badgeEl = document.getElementById('editOrderCodeBadge');
       if (badgeEl) badgeEl.textContent = `#${order.id}`;
 
+      const orderTotalMeters = Number(order.metrics?.totalBillableMeters || 1.0);
       editingOriginalItems = (order.items && order.items.length > 0)
-        ? order.items.map(it => ({ ...it }))
-        : [{ title: 'Impresión UV DTF', widthCm: 5, heightCm: 5, qty: 1, actualLinearMeters: order.metrics.totalBillableMeters || 1.0 }];
+        ? order.items.map((it, idx, arr) => {
+            const syncedMeters = (arr.length === 1 && orderTotalMeters > 0)
+              ? orderTotalMeters
+              : Number(it.actualLinearMeters || 0.5);
+            return { ...it, actualLinearMeters: syncedMeters };
+          })
+        : [{ title: 'Impresión UV DTF', widthCm: 5, heightCm: 5, qty: 1, actualLinearMeters: orderTotalMeters }];
 
       if (editItemsList) {
         editItemsList.innerHTML = editingOriginalItems
@@ -928,9 +934,8 @@ export const ordersView = {
       });
     }
 
-    if (editUnitRateInput) editUnitRateInput.addEventListener('input', () => recalculateEditOrderTotals(false));
-    if (editMetersInput) editMetersInput.addEventListener('input', () => recalculateEditOrderTotals(false));
-    if (editCuttingCheckbox) editCuttingCheckbox.addEventListener('change', () => recalculateEditOrderTotals(false));
+    if (editUnitRateInput) editUnitRateInput.addEventListener('input', () => recalculateEditOrderTotals());
+    if (editCuttingCheckbox) editCuttingCheckbox.addEventListener('change', () => recalculateEditOrderTotals());
 
     if (formEditOrder) {
       formEditOrder.addEventListener('submit', (e) => {
@@ -939,11 +944,8 @@ export const ordersView = {
         if (!orderId) return;
 
         const unitRateQ = parseFloat(editUnitRateInput?.value) || 115.0;
-        const totalMeters = parseFloat(editMetersInput?.value) || 1.0;
         const includeCutting = Boolean(editCuttingCheckbox?.checked);
         const cuttingTotalQ = includeCutting ? 25.0 : 0.0;
-        const grandTotalQ = parseFloat(editTotalQInput?.value) || Number((totalMeters * unitRateQ + cuttingTotalQ).toFixed(2));
-        const materialTotalQ = Number(Math.max(0, grandTotalQ - cuttingTotalQ).toFixed(2));
         const workshopNotes = document.getElementById('editOrderNotes')?.value.trim() || '';
 
         const rows = editItemsList ? Array.from(editItemsList.querySelectorAll('.edit-order-item-row')) : [];
@@ -953,7 +955,7 @@ export const ordersView = {
           const widthCm = parseFloat(row.querySelector('.edit-item-width')?.value) || 5;
           const heightCm = parseFloat(row.querySelector('.edit-item-height')?.value) || 5;
           const qty = parseInt(row.querySelector('.edit-item-qty')?.value, 10) || 1;
-          const itemMeters = parseFloat(row.querySelector('.edit-item-meters')?.value) || totalMeters;
+          const itemMeters = parseFloat(row.querySelector('.edit-item-meters')?.value) || Number(orig.actualLinearMeters || 1.0);
           const calc = calcAudleyItemMetrics(widthCm, heightCm, qty);
 
           return {
@@ -968,6 +970,11 @@ export const ordersView = {
             includeCutting,
           };
         });
+
+        const summedMeters = updatedItems.reduce((sum, it) => sum + Number(it.actualLinearMeters || 0), 0);
+        const totalMeters = summedMeters > 0 ? Number(summedMeters.toFixed(2)) : (parseFloat(editMetersInput?.value) || 1.0);
+        const grandTotalQ = parseFloat(editTotalQInput?.value) || Number((totalMeters * unitRateQ + cuttingTotalQ).toFixed(2));
+        const materialTotalQ = Number(Math.max(0, grandTotalQ - cuttingTotalQ).toFixed(2));
 
         ordersStore.updateOrder(orderId, {
           customer: {
@@ -1280,12 +1287,12 @@ export const ordersView = {
     const manualTotalQInput = document.getElementById('manualTotalQ');
     const manualCuttingCheckbox = document.getElementById('manualCheckCutting');
 
-    function recalculateManualOrderTotals(syncMetersFromItems = true) {
+    function recalculateManualOrderTotals() {
       const rate = parseFloat(manualUnitRateInput?.value) || 115.0;
       const includeCutting = Boolean(manualCuttingCheckbox?.checked);
 
-      let totalMeters = parseFloat(manualMetersInput?.value) || 0;
-      if (syncMetersFromItems && manualItemsList) {
+      let totalMeters = 0;
+      if (manualItemsList) {
         const meterInputs = manualItemsList.querySelectorAll('.manual-item-meters');
         if (meterInputs.length > 0) {
           totalMeters = Array.from(meterInputs).reduce((sum, inp) => sum + (parseFloat(inp.value) || 0), 0);
@@ -1363,13 +1370,10 @@ export const ordersView = {
     }
 
     if (manualUnitRateInput) {
-      manualUnitRateInput.addEventListener('input', () => recalculateManualOrderTotals(false));
-    }
-    if (manualMetersInput) {
-      manualMetersInput.addEventListener('input', () => recalculateManualOrderTotals(false));
+      manualUnitRateInput.addEventListener('input', () => recalculateManualOrderTotals());
     }
     if (manualCuttingCheckbox) {
-      manualCuttingCheckbox.addEventListener('change', () => recalculateManualOrderTotals(false));
+      manualCuttingCheckbox.addEventListener('change', () => recalculateManualOrderTotals());
     }
 
     function updateManualBadge(client) {
@@ -1520,11 +1524,8 @@ export const ordersView = {
         const itemWidth = parseFloat(document.getElementById('manualItemWidth')?.value) || 5;
         const itemHeight = parseFloat(document.getElementById('manualItemHeight')?.value) || 5;
         const unitRateQ = parseFloat(document.getElementById('manualUnitRateQ')?.value) || 115.0;
-        const meters = parseFloat(document.getElementById('manualMeters')?.value) || 1.0;
         const includeCutting = Boolean(document.getElementById('manualCheckCutting')?.checked);
         const cuttingTotalQ = includeCutting ? 25.0 : 0.0;
-        const totalQ = parseFloat(document.getElementById('manualTotalQ')?.value) || Number((meters * unitRateQ + cuttingTotalQ).toFixed(2));
-        const materialTotalQ = Number(Math.max(0, totalQ - cuttingTotalQ).toFixed(2));
         const paymentStatus = document.getElementById('manualPaymentStatus')?.value || PAYMENT_STATUS.PENDING;
         const productionStatus = document.getElementById('manualProductionStatus')?.value || ORDER_STATUS.IN_AUDLEY_QUEUE;
         const notes = document.getElementById('manualNotes')?.value.trim() || '';
@@ -1537,7 +1538,7 @@ export const ordersView = {
           ? itemRows.map((row) => {
               const title = row.querySelector('.manual-item-title')?.value.trim() || 'Impresión UV DTF';
               const qty = parseInt(row.querySelector('.manual-item-qty')?.value, 10) || 1;
-              const rowMeters = parseFloat(row.querySelector('.manual-item-meters')?.value) || meters;
+              const rowMeters = parseFloat(row.querySelector('.manual-item-meters')?.value) || 1.0;
               return {
                 title,
                 fileName: title,
@@ -1559,7 +1560,7 @@ export const ordersView = {
                 widthCm: itemWidth,
                 heightCm: itemHeight,
                 qty: parseInt(document.getElementById('manualItemQty')?.value, 10) || 50,
-                actualLinearMeters: meters,
+                actualLinearMeters: parseFloat(document.getElementById('manualMeters')?.value) || 1.0,
                 stickersPerRow: 5,
                 rows: 10,
                 includeCutting,
@@ -1567,6 +1568,11 @@ export const ordersView = {
                 finishType: 'Barniz con Relieve 3D',
               },
             ];
+
+        const summedMeters = collectedItems.reduce((sum, it) => sum + Number(it.actualLinearMeters || 0), 0);
+        const meters = summedMeters > 0 ? Number(summedMeters.toFixed(2)) : 1.0;
+        const totalQ = parseFloat(document.getElementById('manualTotalQ')?.value) || Number((meters * unitRateQ + cuttingTotalQ).toFixed(2));
+        const materialTotalQ = Number(Math.max(0, totalQ - cuttingTotalQ).toFixed(2));
 
         let linkedClientId = manualSelectedClientId;
 

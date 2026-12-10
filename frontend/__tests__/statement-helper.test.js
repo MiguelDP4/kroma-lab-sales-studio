@@ -113,6 +113,33 @@ describe('Statement Helper — Recibo Consolidado y Estado de Cuenta', () => {
     expect(stmt.balanceDueQ).toBe(60.0);
   });
 
+  it('usa el metraje facturable de la orden cuando un pedido de 1 sola estampa tiene actualLinearMeters desincronizado', () => {
+    const stmt = buildClientStatementData(sampleClient, [
+      {
+        id: '0000000003',
+        createdAt: '2026-11-25T14:10:00.000Z',
+        productionStatus: 'LAMINATING_CUTTING',
+        paymentStatus: 'PENDING',
+        items: [
+          { title: 'San Miguel Arcangel', fileName: 'San Miguel Arcangel', qty: 200, actualLinearMeters: 1.5, includeCutting: false },
+        ],
+        metrics: {
+          totalBillableMeters: 10.04,
+          tierRate: 75.0,
+          materialTotalQ: 753.0,
+          cuttingTotalQ: 0.0,
+          grandTotalQ: 753.0,
+          hasCutting: false,
+        },
+      },
+    ]);
+
+    expect(stmt.totalMeters).toBe(10.04);
+    expect(stmt.balanceDueQ).toBe(753.0);
+    expect(stmt.items[0].linearMeters).toBe(10.04);
+    expect(stmt.items[0].subtotalQ).toBe(753.0);
+  });
+
   it('formatea el resumen de estado de cuenta listo para WhatsApp', () => {
     const stmt = buildClientStatementData(sampleClient, sampleOrders);
     const msg = formatStatementWhatsAppMessage(stmt);
