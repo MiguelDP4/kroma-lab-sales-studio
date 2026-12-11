@@ -25,6 +25,12 @@ import { quotesStore } from './modules/quotes-store.js';
 import { clearAllApplicationCache } from './modules/cache-cleaner.js';
 
 import { quoterView, renderSeoPricingTiers } from './views/quoter-view.js';
+import {
+  PRICING_ERROR_MESSAGE,
+  renderPricingInlineSkeleton,
+  renderPricingTotalSkeleton,
+  renderPricingErrorState,
+} from './components/skeleton-loader.js';
 import { ordersView } from './views/orders-view.js';
 import { productionView } from './views/production-view.js';
 import { clientsView } from './views/clients-view.js';
@@ -190,6 +196,7 @@ export function initOfflineBanner() {
         const res = await apiClient.checkHealth();
         if (res && res.status === 'ok') {
           await initBackendSync();
+          await loadDynamicQuoterSettings();
           if (router && typeof router.handleRoute === 'function') {
             router.handleRoute();
           }
@@ -1355,6 +1362,18 @@ export function initQuoter() {
     window.addEventListener('kroma-quoter-recalculate', handleCalculate);
   }
 
+  if (typeof document !== 'undefined') {
+    if (window.__kromaRetryPricingHandler) {
+      document.removeEventListener('click', window.__kromaRetryPricingHandler);
+    }
+    window.__kromaRetryPricingHandler = (e) => {
+      if (e.target && e.target.closest && e.target.closest('[data-retry-pricing="true"]')) {
+        loadDynamicQuoterSettings({ forceLoading: true });
+      }
+    };
+    document.addEventListener('click', window.__kromaRetryPricingHandler);
+  }
+
   // Cálculo inicial
   handleCalculate();
 }
@@ -1389,20 +1408,39 @@ export function renderQuoteResults(quote) {
     const el = document.getElementById(id);
     if (el) el.textContent = text;
   };
+  const setHtml = (id, html) => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = html;
+  };
 
   setEl('resStickersPerRow', `${quote.stickersPerRow} pzas / fila`);
   setEl('resRows', `${quote.rows} filas`);
   setEl('resPhysicalLength', `${quote.physicalLengthCm.toFixed(1)} cm`);
   setEl('resBillableMeters', `${quote.billableMeters.toFixed(2)} m ${quote.isUnderMin ? '(Mínimo 1m)' : ''}`);
-  setEl('resTierRate', `Q${quote.tierRate.toFixed(2)} / m`);
-  setEl('resTotalPrice', `Q${quote.totalPriceQ.toFixed(2)}`);
   setEl('canvasStats', `${quote.stickersPerRow} por fila (${(quote.stickersPerRow * quote.widthCm).toFixed(1)} cm)`);
-  setEl('resUnitHint', `Costo aprox: Q${quote.unitPriceQ.toFixed(2)} por sticker ${quote.includeCutting ? '(impreso y cortado)' : ''}`);
+
+  const pricingStatus = store.state.pricingStatus || 'loading';
+  const isPricingLoaded = pricingStatus === 'loaded';
+  const isPricingError = pricingStatus === 'error';
+
+  if (isPricingLoaded) {
+    setEl('resTierRate', `Q${quote.tierRate.toFixed(2)} / m`);
+    setEl('resTotalPrice', `Q${quote.totalPriceQ.toFixed(2)}`);
+    setEl('resUnitHint', `Costo aprox: Q${quote.unitPriceQ.toFixed(2)} por sticker ${quote.includeCutting ? '(impreso y cortado)' : ''}`);
+  } else if (isPricingError) {
+    setHtml('resTierRate', '<span class="pricing-error-inline" role="alert">No disponible</span>');
+    setHtml('resTotalPrice', renderPricingErrorState({ compact: true }));
+    setHtml('resUnitHint', '<button type="button" class="btn-retry-pricing btn-retry-pricing-inline" data-retry-pricing="true">↻ Reintentar</button>');
+  } else {
+    setHtml('resTierRate', renderPricingInlineSkeleton('96px', '18px', 'Cargando tarifa por metro...'));
+    setHtml('resTotalPrice', renderPricingTotalSkeleton());
+    setHtml('resUnitHint', renderPricingInlineSkeleton('165px', '14px', 'Cargando costo por sticker...'));
+  }
 
   // Actualizar aviso de flete en total-box según umbral de envío gratis
   const totalFreightNoticeEl = document.getElementById('totalFreightNotice');
   if (totalFreightNoticeEl) {
-    if (quote.totalPriceQ >= currentShippingThresholds.capital) {
+    if (isPricingLoaded && quote.totalPriceQ >= currentShippingThresholds.capital) {
       totalFreightNoticeEl.innerHTML = `<span class="freight-notice-badge freight-free">🎉 Califica para Envío GRATIS</span>`;
     } else {
       totalFreightNoticeEl.innerHTML = `<span class="freight-notice-badge">📦 No incluye flete</span>`;
@@ -1475,7 +1513,7 @@ export function renderQuoteResults(quote) {
   // Aviso de aprovechamiento de metro mínimo
   const noticeBox = document.getElementById('minimumNotice');
   if (noticeBox) {
-    if (quote.isUnderMin) {
+    if (isPricingLoaded && quote.isUnderMin) {
       const minBasePriceStr = Number(BUSINESS_CONFIG.minimumBasePriceQ || 150).toFixed(2);
       noticeBox.style.display = 'block';
       noticeBox.innerHTML = `💡 <strong>Aprovecha tu metro:</strong> El pedido mínimo es 1 metro lineal (Q${minBasePriceStr}). Tus ${quote.qty} stickers ocupan aprox. ${(quote.actualLinearMeters).toFixed(2)} m. ¡Puedes pedir hasta <strong>${quote.maxInOneMeter} piezas</strong> por el mismo precio exacto de Q${minBasePriceStr}!`;
@@ -1488,23 +1526,30 @@ export function renderQuoteResults(quote) {
   const incentiveEl = document.getElementById('quoterShippingIncentiveText');
   const progressBar = document.getElementById('quoterShippingProgressBar');
   if (incentiveEl) {
-    const cap = currentShippingThresholds.capital;
-    const dep = currentShippingThresholds.interior;
-
-    if (quote.totalPriceQ >= dep) {
-      if (progressBar) progressBar.style.width = '100%';
-      incentiveEl.innerHTML = '🎉 Esta cotización califica para <strong>Envío GRATIS</strong> en todo el país.';
-    } else if (quote.totalPriceQ >= cap) {
-      const pct = Math.min(100, Math.round((quote.totalPriceQ / dep) * 100));
-      if (progressBar) progressBar.style.width = `${pct}%`;
-      const missingDepartamentos = (dep - quote.totalPriceQ).toFixed(2);
-      incentiveEl.innerHTML = `🎉 <strong>¡Envío GRATIS en Capital!</strong> Agrega <strong>Q${missingDepartamentos}</strong> más para envío gratis a Departamentos.`;
+    if (!isPricingLoaded) {
+      if (progressBar) progressBar.style.width = '0%';
+      incentiveEl.innerHTML = isPricingError
+        ? PRICING_ERROR_MESSAGE
+        : renderPricingInlineSkeleton('210px', '14px', 'Cargando política de envíos...');
     } else {
-      const pct = Math.min(100, Math.round((quote.totalPriceQ / cap) * 100));
-      if (progressBar) progressBar.style.width = `${pct}%`;
-      const missingCapital = (cap - quote.totalPriceQ).toFixed(2);
-      const missingDepartamentos = (dep - quote.totalPriceQ).toFixed(2);
-      incentiveEl.innerHTML = `🎁 <strong>¡Envío GRATIS!</strong> Agrega <strong>Q${missingCapital}</strong> más para Capital (o <strong>Q${missingDepartamentos}</strong> para Departamentos).`;
+      const cap = currentShippingThresholds.capital;
+      const dep = currentShippingThresholds.interior;
+
+      if (quote.totalPriceQ >= dep) {
+        if (progressBar) progressBar.style.width = '100%';
+        incentiveEl.innerHTML = '🎉 Esta cotización califica para <strong>Envío GRATIS</strong> en todo el país.';
+      } else if (quote.totalPriceQ >= cap) {
+        const pct = Math.min(100, Math.round((quote.totalPriceQ / dep) * 100));
+        if (progressBar) progressBar.style.width = `${pct}%`;
+        const missingDepartamentos = (dep - quote.totalPriceQ).toFixed(2);
+        incentiveEl.innerHTML = `🎉 <strong>¡Envío GRATIS en Capital!</strong> Agrega <strong>Q${missingDepartamentos}</strong> más para envío gratis a Departamentos.`;
+      } else {
+        const pct = Math.min(100, Math.round((quote.totalPriceQ / cap) * 100));
+        if (progressBar) progressBar.style.width = `${pct}%`;
+        const missingCapital = (cap - quote.totalPriceQ).toFixed(2);
+        const missingDepartamentos = (dep - quote.totalPriceQ).toFixed(2);
+        incentiveEl.innerHTML = `🎁 <strong>¡Envío GRATIS!</strong> Agrega <strong>Q${missingCapital}</strong> más para Capital (o <strong>Q${missingDepartamentos}</strong> para Departamentos).`;
+      }
     }
   }
 }
@@ -1535,7 +1580,24 @@ export async function loadDynamicShippingSettings() {
   return currentShippingThresholds;
 }
 
-export async function loadDynamicQuoterSettings() {
+function syncPricingTiersGridDom(status) {
+  if (typeof document !== 'undefined') {
+    const tiersGrid = document.getElementById('seoPricingTiersGrid');
+    if (tiersGrid) {
+      tiersGrid.innerHTML = renderSeoPricingTiers(status);
+    }
+  }
+}
+
+export async function loadDynamicQuoterSettings({ forceLoading = false } = {}) {
+  if (forceLoading || store.state.pricingStatus !== 'loaded') {
+    store.setPricingStatus('loading');
+    syncPricingTiersGridDom('loading');
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('kroma-quoter-recalculate'));
+    }
+  }
+
   try {
     const res = await apiClient.settings.getQuoterSettings();
     if (res && res.success) {
@@ -1550,12 +1612,8 @@ export async function loadDynamicQuoterSettings() {
         applyDynamicPricingTiers(res.pricingTiers);
       }
 
-      if (typeof document !== 'undefined') {
-        const tiersGrid = document.getElementById('seoPricingTiersGrid');
-        if (tiersGrid) {
-          tiersGrid.innerHTML = renderSeoPricingTiers();
-        }
-      }
+      store.setPricingStatus('loaded');
+      syncPricingTiersGridDom('loaded');
 
       if (cartStore && typeof cartStore.notify === 'function') {
         cartStore.notify();
@@ -1564,13 +1622,25 @@ export async function loadDynamicQuoterSettings() {
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('kroma-quoter-recalculate'));
       }
+    } else {
+      store.setPricingStatus('error');
+      syncPricingTiersGridDom('error');
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('kroma-quoter-recalculate'));
+      }
     }
   } catch (err) {
     console.warn('[App] No se pudieron obtener parámetros dinámicos del cotizador:', err);
+    store.setPricingStatus('error');
+    syncPricingTiersGridDom('error');
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('kroma-quoter-recalculate'));
+    }
   }
   return {
     shipping: currentShippingThresholds,
     pricingTiers: PRICING_TIERS,
+    status: store.state.pricingStatus,
   };
 }
 
