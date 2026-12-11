@@ -2828,6 +2828,47 @@ html[data-theme="light"] .freight-notice-badge.freight-free {
   tfoot {
     display: table-footer-group;
   }
+
+  /* Evitar cortes de página en los cuadros de Detalle de Órdenes y Resumen de Liquidación */
+  .kroma-receipt-summary-section {
+    display: block !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    -webkit-column-break-inside: avoid !important;
+  }
+
+  .kroma-receipt-summary-grid.has-left-slot {
+    display: table !important;
+    width: 100% !important;
+    table-layout: fixed !important;
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .kroma-receipt-summary-grid.has-left-slot > .kroma-receipt-summary-left {
+    display: table-cell !important;
+    width: 56% !important;
+    vertical-align: top !important;
+    padding-right: 0.75rem !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .kroma-receipt-summary-grid.has-left-slot > .kroma-receipt-summary-right {
+    display: table-cell !important;
+    width: 44% !important;
+    vertical-align: middle !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .kroma-receipt-summary-col,
+  .kroma-statement-orders-box {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
 }
 
 

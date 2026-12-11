@@ -270,7 +270,7 @@ export function renderClientStatementSheetHtml(statement) {
   });
 
   const leftNoteHtml = `
-    <div style="border: 1px solid ${P.POWDER_BLUE}; background: ${P.BG_LIGHT}; padding: 0.75rem 0.9rem; border-radius: 4px; border-left: 4px solid ${P.REGAL_NAVY}; height: 100%;">
+    <div class="kroma-statement-orders-box" style="border: 1px solid ${P.POWDER_BLUE}; background: ${P.BG_LIGHT}; padding: 0.75rem 0.9rem; border-radius: 4px; border-left: 4px solid ${P.REGAL_NAVY}; height: 100%; box-sizing: border-box; break-inside: avoid; page-break-inside: avoid;">
       <strong style="font-size: 0.78rem; text-transform: uppercase; color: ${P.REGAL_NAVY}; display: block; margin-bottom: 0.35rem;">
         Detalle de Órdenes Incluidas en este Corte:
       </strong>

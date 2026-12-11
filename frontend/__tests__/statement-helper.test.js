@@ -165,6 +165,11 @@ describe('Statement Helper — Recibo Consolidado y Estado de Cuenta', () => {
     expect(html).toContain('Stickers_Termos_VIP.png');
     expect(html).toContain('Q 200.00');
     expect(html).toContain('Q75.00 / m');
+    expect(html).toContain('kroma-receipt-summary-section');
+    expect(html).toContain('kroma-receipt-summary-grid has-left-slot');
+    expect(html).toContain('kroma-statement-orders-box');
+    expect(html).toContain('break-inside: avoid');
+    expect(html).toContain('page-break-inside: avoid');
 
     expect(renderClientStatementSheetHtml(null)).toBe('');
   });
