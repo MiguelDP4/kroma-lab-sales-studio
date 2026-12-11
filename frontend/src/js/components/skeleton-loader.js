@@ -153,3 +153,59 @@ export function renderProfileSkeleton() {
     </div>
   `;
 }
+
+export const PRICING_ERROR_MESSAGE = 'No se pudieron cargar los precios, inténtelo más tarde';
+
+/**
+ * Genera un esqueleto inline para montos o tarifas del cotizador mientras carga el API.
+ * @param {string} [width='92px']
+ * @param {string} [height='18px']
+ * @param {string} [label='Cargando precio...']
+ * @returns {string}
+ */
+export function renderPricingInlineSkeleton(width = '92px', height = '18px', label = 'Cargando precio...') {
+  return `<span class="skeleton-box pricing-skeleton-inline" role="status" aria-busy="true" aria-label="${label}" style="width: ${width}; height: ${height};"></span>`;
+}
+
+/**
+ * Genera el esqueleto para el precio total destacado del cotizador.
+ * @returns {string}
+ */
+export function renderPricingTotalSkeleton() {
+  return `<span class="skeleton-box pricing-skeleton-total" role="status" aria-busy="true" aria-label="Cargando total estimado..."></span>`;
+}
+
+/**
+ * Genera tarjetas esqueleto para la grilla inferior de tarifas por volumen.
+ * @param {number} [count=5]
+ * @returns {string}
+ */
+export function renderSeoPricingTiersSkeleton(count = 5) {
+  return Array.from({ length: count }).map(() => `
+    <div class="seo-tier-card skeleton-tier-card" role="status" aria-busy="true" aria-label="Cargando tarifa...">
+      <div class="skeleton-line" style="width: 65%; height: 13px; margin: 0 auto 0.5rem;"></div>
+      <div class="skeleton-box" style="width: 72%; height: 28px; margin: 0 auto 0.45rem;"></div>
+      <div class="skeleton-line" style="width: 78%; height: 11px; margin: 0 auto;"></div>
+    </div>
+  `).join('');
+}
+
+/**
+ * Renderiza el mensaje de error cuando el API de precios no responde.
+ * @param {object} [options]
+ * @param {boolean} [options.compact=false]
+ * @param {boolean} [options.showRetry=true]
+ * @returns {string}
+ */
+export function renderPricingErrorState({ compact = false, showRetry = true } = {}) {
+  if (compact) {
+    return `<span class="pricing-error-msg" role="alert">⚠️ ${PRICING_ERROR_MESSAGE}</span>`;
+  }
+  return `
+    <div class="pricing-tiers-error" role="alert">
+      <span class="pricing-tiers-error-icon" aria-hidden="true">⚠️</span>
+      <p class="pricing-tiers-error-text">${PRICING_ERROR_MESSAGE}</p>
+      ${showRetry ? '<button type="button" class="btn btn-secondary btn-retry-pricing" data-retry-pricing="true">↻ Reintentar</button>' : ''}
+    </div>
+  `;
+}

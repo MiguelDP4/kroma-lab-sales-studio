@@ -4,7 +4,8 @@ import { productionView } from '../src/js/views/production-view.js';
 import { clientsView } from '../src/js/views/clients-view.js';
 import { usersView } from '../src/js/views/users-view.js';
 import { reportsView } from '../src/js/views/reports-view.js';
-import { quoterView } from '../src/js/views/quoter-view.js';
+import { quoterView, renderSeoPricingTiers } from '../src/js/views/quoter-view.js';
+import { store } from '../src/js/store.js';
 import { profitabilityView } from '../src/js/views/profitability-view.js';
 import { inventoryView } from '../src/js/views/inventory-view.js';
 import { receivablesView } from '../src/js/views/receivables-view.js';
@@ -199,6 +200,7 @@ describe('Vistas Modulares SPA', () => {
     });
 
     it('incluye secciones informativas SEO-friendly (beneficios, superficies, tarifas, FAQ y footer #contacto)', () => {
+      store.setPricingStatus('loaded');
       const html = quoterView.render();
       expect(html).toContain('id="beneficios-uv-dtf"');
       expect(html).toContain('id="superficies-compatibles"');
@@ -208,6 +210,31 @@ describe('Vistas Modulares SPA', () => {
       expect(html).toContain('Q150');
       expect(html).toContain('Q95');
       expect(html).toContain('<details class="seo-faq-item">');
+    });
+
+    it('muestra skeletons en precio y lista de tarifas mientras pricingStatus es loading', () => {
+      store.setPricingStatus('loading');
+      const html = quoterView.render();
+      expect(html).toContain('pricing-skeleton-inline');
+      expect(html).toContain('pricing-skeleton-total');
+      expect(html).toContain('skeleton-tier-card');
+
+      const tiersHtml = renderSeoPricingTiers('loading');
+      expect(tiersHtml.match(/skeleton-tier-card/g)).toHaveLength(5);
+      expect(tiersHtml).not.toContain('Q150');
+    });
+
+    it('muestra el mensaje de error en precio y lista de tarifas cuando pricingStatus es error', () => {
+      store.setPricingStatus('error');
+      const html = quoterView.render();
+      expect(html).toContain('No se pudieron cargar los precios, inténtelo más tarde');
+      expect(html).toContain('pricing-error-msg');
+      expect(html).toContain('pricing-tiers-error');
+
+      const tiersHtml = renderSeoPricingTiers('error');
+      expect(tiersHtml).toContain('No se pudieron cargar los precios, inténtelo más tarde');
+      expect(tiersHtml).toContain('data-retry-pricing="true"');
+      store.setPricingStatus('loaded');
     });
 
     it('ejecuta onMount sin errores cuando el DOM contiene los elementos', () => {

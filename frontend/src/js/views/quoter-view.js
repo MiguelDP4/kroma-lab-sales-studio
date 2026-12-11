@@ -5,8 +5,21 @@
 
 import { BUSINESS_CONFIG, PRICING_TIERS } from '../../shared/business-config.js';
 import { FAQ_ITEMS } from '../modules/seo-manager.js';
+import { store } from '../store.js';
+import {
+  renderPricingInlineSkeleton,
+  renderPricingTotalSkeleton,
+  renderSeoPricingTiersSkeleton,
+  renderPricingErrorState,
+} from '../components/skeleton-loader.js';
 
-export function renderSeoPricingTiers() {
+export function renderSeoPricingTiers(status = store.state.pricingStatus) {
+  if (status === 'loading') {
+    return renderSeoPricingTiersSkeleton(PRICING_TIERS.length);
+  }
+  if (status === 'error') {
+    return renderPricingErrorState({ compact: false, showRetry: true });
+  }
   return PRICING_TIERS.map((tier) => `
     <div class="seo-tier-card">
       <div class="seo-tier-range">${tier.label}</div>
@@ -34,7 +47,35 @@ export const quoterView = {
   path: '/',
   name: 'quoter',
   allowedRoles: ['VISITOR', 'CUSTOMER', 'EMPLOYEE', 'ADMIN'],
-  render: () => `
+  render: () => {
+    const pricingStatus = store.state.pricingStatus || 'loading';
+    const initialTierRateHtml = pricingStatus === 'loaded'
+      ? `Q${Number(BUSINESS_CONFIG.minimumBasePriceQ || 150).toFixed(2)} / m`
+      : pricingStatus === 'error'
+        ? '<span class="pricing-error-inline" role="alert">No disponible</span>'
+        : renderPricingInlineSkeleton('96px', '18px', 'Cargando tarifa por metro...');
+
+    const initialTotalPriceHtml = pricingStatus === 'loaded'
+      ? `Q${Number(BUSINESS_CONFIG.minimumBasePriceQ || 150).toFixed(2)}`
+      : pricingStatus === 'error'
+        ? renderPricingErrorState({ compact: true })
+        : renderPricingTotalSkeleton();
+
+    const initialUnitHintHtml = pricingStatus === 'loaded'
+      ? `Costo aprox: Q${(Number(BUSINESS_CONFIG.minimumBasePriceQ || 150) / 50).toFixed(2)} por sticker`
+      : pricingStatus === 'error'
+        ? '<button type="button" class="btn-retry-pricing btn-retry-pricing-inline" data-retry-pricing="true">↻ Reintentar</button>'
+        : renderPricingInlineSkeleton('165px', '14px', 'Cargando costo por sticker...');
+
+    const initialShippingIncentiveHtml = pricingStatus === 'loaded'
+      ? `¡Envío GRATIS en pedidos desde Q${BUSINESS_CONFIG.freeShippingThresholds?.capital || 575} en Capital y Q${BUSINESS_CONFIG.freeShippingThresholds?.interior || 1000} en Departamentos!`
+      : pricingStatus === 'error'
+        ? 'No se pudieron cargar los precios, inténtelo más tarde'
+        : renderPricingInlineSkeleton('210px', '14px', 'Cargando política de envíos...');
+
+    const initialShippingBarWidth = pricingStatus === 'loaded' ? '25%' : '0%';
+
+    return `
     <!-- Hero / Encabezado Comercial -->
     <div style="text-align: center; max-width: 820px; margin: 2rem auto 1.5rem;">
       <span class="badge">Tecnología Industrial UV DTF en Guatemala</span>
@@ -224,7 +265,7 @@ export const quoterView = {
               </div>
               <div class="breakdown-row">
                 <span>Tarifa por metro lineal:</span>
-                <strong id="resTierRate">Q${Number(BUSINESS_CONFIG.minimumBasePriceQ || 150).toFixed(2)} / m</strong>
+                <strong id="resTierRate">${initialTierRateHtml}</strong>
               </div>
               <div class="breakdown-row">
                 <span>Corte individual:</span>
@@ -241,8 +282,8 @@ export const quoterView = {
             <!-- Caja de Total en Quetzales -->
             <div class="total-box">
               <div class="total-label">Total Estimado en Quetzales</div>
-              <div class="total-price" id="resTotalPrice">Q${Number(BUSINESS_CONFIG.minimumBasePriceQ || 150).toFixed(2)}</div>
-              <div class="unit-price-hint" id="resUnitHint">Costo aprox: Q3.00 por sticker</div>
+              <div class="total-price" id="resTotalPrice">${initialTotalPriceHtml}</div>
+              <div class="unit-price-hint" id="resUnitHint">${initialUnitHintHtml}</div>
               <div class="total-freight-notice" id="totalFreightNotice">
                 <span class="freight-notice-badge">📦 No incluye flete</span>
               </div>
@@ -259,10 +300,10 @@ export const quoterView = {
               </p>
               <div class="shipping-progress-wrap" id="quoterShippingIncentive">
                 <div class="shipping-progress-bar">
-                  <div class="shipping-progress-fill" id="quoterShippingProgressBar" style="width: 25%;"></div>
+                  <div class="shipping-progress-fill" id="quoterShippingProgressBar" style="width: ${initialShippingBarWidth};"></div>
                 </div>
                 <div class="shipping-progress-text">
-                  <span id="quoterShippingIncentiveText">¡Envío GRATIS en pedidos desde Q575 en Capital y Q1000 en Departamentos!</span>
+                  <span id="quoterShippingIncentiveText">${initialShippingIncentiveHtml}</span>
                 </div>
               </div>
             </div>
@@ -371,7 +412,7 @@ export const quoterView = {
       </div>
 
       <div class="seo-tiers-grid" id="seoPricingTiersGrid">
-        ${renderSeoPricingTiers()}
+        ${renderSeoPricingTiers(pricingStatus)}
       </div>
     </section>
 
@@ -411,7 +452,8 @@ export const quoterView = {
         </div>
       </div>
     </footer>
-  `,
+  `;
+  },
   onMount: () => {
     if (typeof window !== 'undefined' && typeof window.__initQuoter === 'function') {
       window.__initQuoter();
