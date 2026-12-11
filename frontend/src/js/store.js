@@ -12,6 +12,7 @@ class StateStore {
       token: savedSession?.token || null,
       permissions: savedSession?.permissions || [],
       activeQuote: null,
+      pricingStatus: 'loading',
     };
     this.listeners = new Set();
     this.applyTheme(this.state.theme);
@@ -133,6 +134,13 @@ class StateStore {
   setActiveQuote(quote) {
     this.state.activeQuote = quote;
     this.notify();
+  }
+
+  setPricingStatus(status) {
+    if (status === 'loading' || status === 'loaded' || status === 'error') {
+      this.state.pricingStatus = status;
+      this.notify();
+    }
   }
 
   subscribe(listener) {

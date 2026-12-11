@@ -12,6 +12,7 @@ import {
   setActivePreviewImg,
   getActiveRotation,
   getActiveImageAspectRatio,
+  loadDynamicQuoterSettings,
   router,
 } from '../src/js/app.js';
 import { store } from '../src/js/store.js';
@@ -61,7 +62,13 @@ describe('App — Inicialización y DOM', () => {
     `;
     store.setTheme('dark');
     store.clearUser();
+    store.setPricingStatus('loaded');
     vi.spyOn(apiClient, 'checkHealth').mockResolvedValue({ status: 'offline' });
+    vi.spyOn(apiClient.settings, 'getQuoterSettings').mockResolvedValue({
+      success: true,
+      shipping: { capital: 575, interior: 1000 },
+      pricingTiers: { rateTier1: 150, rateTier2: 125, rateTier3: 115, rateTier4: 105, rateTier5: 95 },
+    });
     fileUploader.uploadFileToStorage.mockReset();
     fileUploader.uploadFileToStorage.mockImplementation(async (file, options) => {
       if (options && typeof options.onProgress === 'function') {
@@ -1275,6 +1282,112 @@ describe('App — Inicialización y DOM', () => {
       healthSpy.mockRejectedValueOnce(new Error('Network offline'));
       await initBackendSync();
       apiClient.setToken(null);
+    });
+  });
+
+  describe('Carga dinámica de tarifas: Skeleton y estado de error', () => {
+    it('muestra skeletons en el cotizador y la lista de tarifas mientras el API tarda en responder, sin mostrar Q150 por defecto', async () => {
+      let resolveSettings;
+      vi.spyOn(apiClient.settings, 'getQuoterSettings').mockImplementationOnce(
+        () => new Promise((resolve) => { resolveSettings = resolve; })
+      );
+
+      store.setPricingStatus('loading');
+      initApp();
+
+      const tierRateEl = document.getElementById('resTierRate');
+      const totalPriceEl = document.getElementById('resTotalPrice');
+      const unitHintEl = document.getElementById('resUnitHint');
+      const minimumNoticeEl = document.getElementById('minimumNotice');
+      const tiersGridEl = document.getElementById('seoPricingTiersGrid');
+
+      expect(tierRateEl.innerHTML).toContain('pricing-skeleton-inline');
+      expect(tierRateEl.textContent).not.toContain('150');
+      expect(totalPriceEl.innerHTML).toContain('pricing-skeleton-total');
+      expect(totalPriceEl.textContent).not.toContain('150');
+      expect(unitHintEl.innerHTML).toContain('pricing-skeleton-inline');
+      expect(minimumNoticeEl.style.display).toBe('none');
+      expect(tiersGridEl.querySelectorAll('.skeleton-tier-card').length).toBe(5);
+      expect(tiersGridEl.textContent).not.toContain('Q150');
+
+      // Cuando el API responde con tarifas configuradas personalizadas, se actualizan ambos lugares
+      resolveSettings({
+        success: true,
+        shipping: { capital: 575, interior: 1000 },
+        pricingTiers: {
+          rateTier1: 180,
+          rateTier2: 145,
+          rateTier3: 130,
+          rateTier4: 115,
+          rateTier5: 100,
+        },
+      });
+      await new Promise((r) => setTimeout(r, 20));
+
+      expect(store.state.pricingStatus).toBe('loaded');
+      expect(tierRateEl.textContent).toBe('Q180.00 / m');
+      expect(totalPriceEl.textContent).toBe('Q180.00');
+      expect(tiersGridEl.textContent).toContain('Q180');
+      expect(tiersGridEl.textContent).toContain('Q100');
+    });
+
+    it('muestra el mensaje de error exacto en el cotizador y la lista de tarifas cuando el API falla, y permite reintentar', async () => {
+      vi.spyOn(apiClient.settings, 'getQuoterSettings')
+        .mockRejectedValueOnce(new Error('Network timeout'))
+        .mockResolvedValueOnce({
+          success: true,
+          shipping: { capital: 575, interior: 1000 },
+          pricingTiers: {
+            rateTier1: 165,
+            rateTier2: 135,
+            rateTier3: 120,
+            rateTier4: 110,
+            rateTier5: 98,
+          },
+        });
+
+      store.setPricingStatus('loading');
+      initApp();
+      await new Promise((r) => setTimeout(r, 20));
+
+      const tierRateEl = document.getElementById('resTierRate');
+      const totalPriceEl = document.getElementById('resTotalPrice');
+      const minimumNoticeEl = document.getElementById('minimumNotice');
+      const tiersGridEl = document.getElementById('seoPricingTiersGrid');
+
+      expect(store.state.pricingStatus).toBe('error');
+      expect(tierRateEl.textContent).toContain('No disponible');
+      expect(totalPriceEl.textContent).toContain('No se pudieron cargar los precios, inténtelo más tarde');
+      expect(totalPriceEl.textContent).not.toContain('Q150');
+      expect(minimumNoticeEl.style.display).toBe('none');
+      expect(tiersGridEl.textContent).toContain('No se pudieron cargar los precios, inténtelo más tarde');
+      expect(tiersGridEl.textContent).not.toContain('Q150');
+
+      // Reintentar carga desde el botón de la grilla de tarifas
+      const retryBtn = tiersGridEl.querySelector('[data-retry-pricing="true"]');
+      expect(retryBtn).not.toBeNull();
+      retryBtn.click();
+      await new Promise((r) => setTimeout(r, 20));
+
+      expect(store.state.pricingStatus).toBe('loaded');
+      expect(tierRateEl.textContent).toBe('Q165.00 / m');
+      expect(totalPriceEl.textContent).toBe('Q165.00');
+      expect(tiersGridEl.textContent).toContain('Q165');
+    });
+
+    it('pasa a estado error si el API responde con success: false', async () => {
+      store.setPricingStatus('loading');
+      initApp();
+      vi.spyOn(apiClient.settings, 'getQuoterSettings').mockResolvedValueOnce({ success: false });
+      const result = await loadDynamicQuoterSettings({ forceLoading: true });
+
+      expect(result.status).toBe('error');
+      expect(document.getElementById('resTotalPrice').textContent).toContain(
+        'No se pudieron cargar los precios, inténtelo más tarde'
+      );
+      expect(document.getElementById('seoPricingTiersGrid').textContent).toContain(
+        'No se pudieron cargar los precios, inténtelo más tarde'
+      );
     });
   });
 

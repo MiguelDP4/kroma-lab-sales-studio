@@ -6,6 +6,11 @@ import {
   renderKanbanSkeleton,
   renderChartSkeleton,
   renderProfileSkeleton,
+  renderPricingInlineSkeleton,
+  renderPricingTotalSkeleton,
+  renderSeoPricingTiersSkeleton,
+  renderPricingErrorState,
+  PRICING_ERROR_MESSAGE,
 } from '../src/js/components/skeleton-loader.js';
 
 describe('Skeleton Loader Component', () => {
@@ -113,6 +118,45 @@ describe('Skeleton Loader Component', () => {
       expect(html).toContain('role="status"');
       expect(html).toContain('aria-busy="true"');
       expect(html).toContain('grid-template-columns: repeat(auto-fit, minmax(200px, 1fr))');
+    });
+  });
+
+  describe('Pricing Skeletons & Error State', () => {
+    it('renderPricingInlineSkeleton genera placeholder inline con dimensiones y aria-label', () => {
+      const html = renderPricingInlineSkeleton('100px', '20px', 'Cargando tarifa...');
+      expect(html).toContain('pricing-skeleton-inline');
+      expect(html).toContain('width: 100px; height: 20px;');
+      expect(html).toContain('aria-label="Cargando tarifa..."');
+      expect(html).toContain('aria-busy="true"');
+    });
+
+    it('renderPricingTotalSkeleton genera placeholder destacado para el total del cotizador', () => {
+      const html = renderPricingTotalSkeleton();
+      expect(html).toContain('pricing-skeleton-total');
+      expect(html).toContain('role="status"');
+      expect(html).toContain('aria-busy="true"');
+    });
+
+    it('renderSeoPricingTiersSkeleton genera 5 tarjetas skeleton por defecto para la lista inferior de tarifas', () => {
+      const html = renderSeoPricingTiersSkeleton();
+      const matches = html.match(/skeleton-tier-card/g);
+      expect(matches).toHaveLength(5);
+      expect(html).toContain('aria-busy="true"');
+    });
+
+    it('renderPricingErrorState muestra el mensaje exacto en modo compacto y completo con botón reintentar', () => {
+      const compactHtml = renderPricingErrorState({ compact: true });
+      expect(compactHtml).toContain(PRICING_ERROR_MESSAGE);
+      expect(compactHtml).toContain('role="alert"');
+      expect(compactHtml).toContain('pricing-error-msg');
+
+      const fullHtml = renderPricingErrorState({ compact: false, showRetry: true });
+      expect(fullHtml).toContain(PRICING_ERROR_MESSAGE);
+      expect(fullHtml).toContain('pricing-tiers-error');
+      expect(fullHtml).toContain('data-retry-pricing="true"');
+
+      const noRetryHtml = renderPricingErrorState({ compact: false, showRetry: false });
+      expect(noRetryHtml).not.toContain('data-retry-pricing="true"');
     });
   });
 });

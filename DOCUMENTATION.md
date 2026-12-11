@@ -611,6 +611,7 @@ kroma-lab-sales-studio/
     4. `renderKanbanSkeleton(columns = 4, cardsPerCol = 2)`: Columnas de producción Audley con tarjetas de orden en proceso.
     5. `renderChartSkeleton(heightPx = 220)`: Marco de gráfico analítico y barras verticales simuladas para analítica comercial.
     6. `renderProfileSkeleton()`: Placeholder de ficha de usuario con avatar circular y cuadrícula de campos de formulario.
+    7. `renderPricingInlineSkeleton()`, `renderPricingTotalSkeleton()`, `renderSeoPricingTiersSkeleton(count = 5)` y `renderPricingErrorState({ compact, showRetry })`: Esqueletos dedicados para el cotizador (`#resTierRate`, `#resTotalPrice`, `#resUnitHint`) y la grilla inferior de tarifas (`#seoPricingTiersGrid`). Gestionados por `store.state.pricingStatus` (`'loading' | 'loaded' | 'error'`), evitan mostrar tarifas por defecto (como Q150/m) mientras responde `GET /api/settings/quoter`; si el API no responde, muestran `"No se pudieron cargar los precios, inténtelo más tarde"` con botón de reintento (`data-retry-pricing="true"`).
   * **Persistencia Reactiva y Notificaciones:**
     * Sincronizado bidireccionalmente con `usersStore` y `store.setUser()`. Al guardar, actualiza instantáneamente el chip visual, el avatar con iniciales y los datos en memoria/localStorage.
   * **Respaldo de Pruebas Unitarias:**
