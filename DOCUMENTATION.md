@@ -29,7 +29,7 @@
    * Experiencia pública ultra veloz y sin barreras: landing page informativa y cotizador interactivo en tiempo real con simulación gráfica sobre la bobina de la impresora Audley.
    * Cierre comercial fluido: generación de cotización formal y enlace directo a WhatsApp/Lead con datos del cliente sin requerir registro previo obligatorio.
 2. **Operación Interna y Fidelización B2B:**
-   * Portal de autoservicio para clientes registrados recurrentes (reórdenes de pliegos, historial, subida de archivos TIFF/PNG/JPG a 600 DPI, saldo y estados).
+   * Portal de autoservicio para clientes registrados recurrentes (reórdenes de pliegos, historial, subida de archivos TIFF/PNG/JPG a 300 DPI, saldo y estados).
    * Tablero de control de producción para empleados (seguimiento del flujo de la Audley: cola de impresión, impresión, laminado, corte de precisión y despacho).
    * Ventas de mostrador: registro manual de pedidos y altas rápidas de clientes no registrados para compras asistidas.
    * Escalabilidad a catálogo e-commerce para personalización de artículos promocionales terminados (termos, tazas, pachones).
@@ -549,7 +549,7 @@ kroma-lab-sales-studio/
   * Valida archivos en el navegador antes de procesarlos.
   * Formatos permitidos: `.png` (fondo transparente), `.jpg`, `.jpeg`, `.tif`, `.tiff`, `.pdf`, `.svg`, `.ai`, `.psd`.
   * **Soporte Nativo de Galería en Móviles:** Atributo `accept="image/*,..."` para activar el selector nativo de Galería / Fotos / Multimedia en smartphones Android y iOS Safari (además de la cámara y explorador de archivos). Inferencia automática de extensión a partir del MIME type en capturas móviles.
-  * Resolución de impresión: **600 DPI** para máxima nitidez en impresora UV DTF Audley.
+  * Resolución de impresión: **300 DPI** para máxima nitidez en impresora UV DTF Audley.
   * Límite de tamaño: 50 MB por archivo.
   * Genera vista previa visual inmediata (thumbnail) para archivos PNG/JPG/JPEG/SVG/WebP.
 * **Arquitectura de Diseño y Experiencia Mobile-First:**
@@ -991,7 +991,7 @@ Con el objetivo de maximizar el descubrimiento orgánico en Google, Bing y previ
   * `sitemap.xml` con URLs canónicas públicas y prioridades.
   * `manifest.webmanifest` con configuración regional `es-GT`.
 * **Contenido Semántico Mobile-First (`quoter-view.js` + `views.css`):**
-  * Secciones informativas debajo de `#cotizador`: beneficios UV DTF industrial (600 DPI, cama blanca, relieve 3D, Peel & Stick), superficies compatibles B2B, tabla de tarifas por volumen sincronizada con `PRICING_TIERS`, acordeón accesible `<details>` de Preguntas Frecuentes sincronizado con `FAQ_ITEMS` del JSON-LD y footer semántico `#contacto`.
+  * Secciones informativas debajo de `#cotizador`: beneficios UV DTF industrial (300 DPI, cama blanca, relieve 3D, Peel & Stick), superficies compatibles B2B, tabla de tarifas por volumen sincronizada con `PRICING_TIERS`, acordeón accesible `<details>` de Preguntas Frecuentes sincronizado con `FAQ_ITEMS` del JSON-LD y footer semántico `#contacto`.
 
 ---
 

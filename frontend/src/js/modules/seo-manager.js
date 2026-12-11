@@ -20,7 +20,7 @@ export const FAQ_ITEMS = [
   },
   {
     question: '¿Qué formato y resolución deben tener mis archivos de diseño?',
-    answer: 'Recomendamos enviar tus diseños en formato PNG con fondo transparente, TIFF o PDF vectorial a 600 DPI reales en tamaño final de impresión. Nuestro cotizador también acepta JPG, SVG y AI de hasta 100 MB con vista previa instantánea sobre la bobina.',
+    answer: 'Recomendamos enviar tus diseños en formato PNG con fondo transparente, TIFF o PDF vectorial a 300 DPI reales en tamaño final de impresión. Nuestro cotizador también acepta JPG, SVG y AI de hasta 100 MB con vista previa instantánea sobre la bobina.',
   },
   {
     question: '¿Realizan envíos a todo el país en Guatemala?',
@@ -218,7 +218,7 @@ export function buildStructuredDataForRoute(canonicalPath) {
                 itemOffered: {
                   '@type': 'Service',
                   name: 'Impresión UV DTF por Metro Lineal (Bobina 28 cm útiles)',
-                  description: 'Impresión LED UV a 600 DPI con cama blanca y barniz con relieve 3D para superficies rígidas.',
+                  description: 'Impresión LED UV a 300 DPI con cama blanca y barniz con relieve 3D para superficies rígidas.',
                 },
                 priceSpecification: {
                   '@type': 'PriceSpecification',
