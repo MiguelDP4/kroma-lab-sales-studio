@@ -293,13 +293,15 @@ export function renderKromaReceiptItemsAndSummary({
     </table>
 
     <!-- 4. RESUMEN DE LIQUIDACIÓN Y BLOQUE COMPLEMENTARIO -->
-    <div style="display: grid; grid-template-columns: ${leftSlotHtml ? '1.25fr 1fr' : '1fr'}; gap: 1rem; align-items: stretch; margin-bottom: 1rem;">
-      ${leftSlotHtml ? `<div>${leftSlotHtml}</div>` : ''}
-      <div style="background: ${P.BG_ELEVATED}; border: 1px solid ${P.POWDER_BLUE}; border-left: 4px solid ${P.CERULEAN}; padding: 0.85rem 1.15rem; display: flex; flex-direction: column; justify-content: center; margin-left: ${leftSlotHtml ? '0' : 'auto'}; min-width: min(320px, 100%);">
-        <div style="text-align: right; font-weight: 800; font-size: 0.88rem; color: ${P.BALTIC_BLUE}; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 0.25rem;">
-          RESUMEN DE LIQUIDACIÓN
+    <div class="kroma-receipt-summary-section" style="break-inside: avoid; page-break-inside: avoid; -webkit-column-break-inside: avoid; margin-bottom: 1rem;">
+      <div class="kroma-receipt-summary-grid${leftSlotHtml ? ' has-left-slot' : ''}" style="display: grid; grid-template-columns: ${leftSlotHtml ? '1.25fr 1fr' : '1fr'}; gap: 1rem; align-items: stretch; break-inside: avoid; page-break-inside: avoid;">
+        ${leftSlotHtml ? `<div class="kroma-receipt-summary-col kroma-receipt-summary-left" style="break-inside: avoid; page-break-inside: avoid;">${leftSlotHtml}</div>` : ''}
+        <div class="kroma-receipt-summary-col kroma-receipt-summary-right" style="background: ${P.BG_ELEVATED}; border: 1px solid ${P.POWDER_BLUE}; border-left: 4px solid ${P.CERULEAN}; padding: 0.85rem 1.15rem; display: flex; flex-direction: column; justify-content: center; margin-left: ${leftSlotHtml ? '0' : 'auto'}; min-width: min(320px, 100%); break-inside: avoid; page-break-inside: avoid;">
+          <div style="text-align: right; font-weight: 800; font-size: 0.88rem; color: ${P.BALTIC_BLUE}; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 0.25rem;">
+            RESUMEN DE LIQUIDACIÓN
+          </div>
+          ${summaryRowsHtml}
         </div>
-        ${summaryRowsHtml}
       </div>
     </div>
   `;
