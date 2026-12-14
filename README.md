@@ -38,7 +38,7 @@ Plataforma web híbrida B2B de ventas, cotizador interactivo en tiempo real y si
 * **Captura Fluida de Leads:** Conversión instantánea a WhatsApp comercial y guardado de cotizaciones con enlace directo y desglose técnico sin forzar registro inicial.
 
 ### 2. Portal B2B de Clientes y ERP Operativo Interno
-* **Portal de Autoservicio para Clientes:** Consulta de historial de pedidos, saldo pendiente, reórdenes inmediatas, subida de artes en alta resolución (TIFF/PNG/PDF a 600 DPI) y seguimiento del estado de producción.
+* **Portal de Autoservicio para Clientes:** Consulta de historial de pedidos, saldo pendiente, reórdenes inmediatas, subida de artes en alta resolución (TIFF/PNG/PDF a 300 DPI) y seguimiento del estado de producción.
 * **Tablero Kanban de Taller (Audley DTF):** Control visual del flujo de manufactura (*En Cola Audley* $\rightarrow$ *Imprimiendo* $\rightarrow$ *Laminado / Corte* $\rightarrow$ *Listo para Entrega* $\rightarrow$ *Completado*).
 * **Ventas en Mostrador:** Registro de pedidos manuales y creación rápida de clientes in-situ o asistidos por WhatsApp.
 * **Módulo de Inventario Kardex:** Monitoreo y trazabilidad de rollos de film UV DTF, tintas (CMYK + Blanco), barniz y suministros de embalaje.
@@ -233,8 +233,8 @@ El sistema opera bajo una política estricta de **Default-Deny (Oculto y bloquea
    * Las pruebas automatizadas corren exclusivamente contra la base de datos de test (`kroma_test`). Queda terminantemente prohibido ejecutar tests sobre staging (`neondb`) o producción.
 2. **Diseño Mobile-First Obligatorio:**
    * La interfaz se diseña y optimiza prioritariamente para teléfonos móviles (desde 320px / 375px) con áreas de toque mínimas de **44 × 44 px**, expandiéndose progresivamente a tablets y monitores de taller.
-3. **Resolución Técnica de Impresión (600 DPI):**
-   * Todo arte o archivo de montaje para la impresora UV DTF Audley se valida a **600 DPI** para evitar tramas visibles o degradación en el curado con lámpara LED UV.
+3. **Resolución Técnica de Impresión (300 DPI):**
+   * Todo arte o archivo de montaje para la impresora UV DTF Audley se valida a **300 DPI** para evitar tramas visibles o degradación en el curado con lámpara LED UV.
 4. **Metodología GitFlow Estricta:**
    * `main`: Producción estable.
    * `development`: Staging e integración principal.
