@@ -10,6 +10,7 @@ import { quotesStore } from '../modules/quotes-store.js';
 import { uploadFileToStorage, uploadCanvasSnapshotToStorage, readFileAsDataURL } from '../modules/file-uploader.js';
 import { generateCanvasSnapshot } from '../modules/roll-simulator.js';
 import { mapOrderItem } from '../modules/order-item.js';
+import { trackEvent } from '../modules/analytics.js';
 
 let modalInitialized = false;
 let currentQuoteData = null;
@@ -562,6 +563,12 @@ export async function handleSaveQuoteSubmit() {
     previewUrl: specs.previewUrl || specs.fileUrl || null,
     fileKey: specs.fileKey || null,
     fileSizeBytes: specs.fileSizeBytes || (specs.rawFile ? specs.rawFile.size : null),
+  });
+
+  trackEvent('quote_saved', {
+    currency: 'GTQ',
+    value: Number((specs.totalPriceQ || 0).toFixed(2)),
+    meters: Number((specs.billableMeters || 0).toFixed(2)),
   });
 
   showSaveQuoteFeedback(`✅ ¡Cotización ${newQuote.code} guardada exitosamente!`, 'success');

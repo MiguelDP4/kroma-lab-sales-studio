@@ -997,7 +997,13 @@ Con el objetivo de maximizar el descubrimiento orgánico en Google, Bing y previ
 * **Analítica Web Google Analytics 4 (`frontend/index.html` + `frontend/src/js/modules/analytics.js`):**
   * Propiedad GA4 **Kroma Lab** (`G-9TZP014DEX`, Guatemala GMT-06:00, moneda GTQ) cargada de forma asíncrona en `<head>` únicamente fuera de `localhost`/`127.0.0.1` para no contaminar métricas de producción.
   * Despacho automático y deduplicado de `page_view` en cada transición de ruta SPA desde `router.js` (`send_page_view: false` en config inicial).
-  * Rastreo delegado de clics salientes hacia WhatsApp (`whatsapp_click`) iniciado en `app.js` mediante `initOutboundTracking()`.
+  * Rastreo delegado de interacciones y conversiones desde `app.js` y `save-quote-modal.js`:
+    * `whatsapp_click`: clics salientes en enlaces de WhatsApp (`wa.me` / `api.whatsapp.com`).
+    * `cta_click`: clics en botones con `id` y acordeones de Preguntas Frecuentes (`<summary>`).
+    * `quoter_file_uploaded`: archivo adjunto validado en el dropzone del cotizador.
+    * `add_to_cart`: cotización agregada al carrito (con `currency: 'GTQ'`, `value`, `meters`, `quantity`, `has_cutting`).
+    * `quote_saved`: cotización guardada en el modal `SaveQuoteModal`.
+    * `whatsapp_quote_click`: cotización enviada directo por WhatsApp desde el cotizador.
 
 ---
 

@@ -21,7 +21,7 @@ import { validatePrintFile, readFileAsDataURL, uploadFileToStorage, uploadCanvas
 import { initUserProfileModal, openUserProfileModal, closeUserProfileModal, handleLogout } from './components/user-profile-modal.js';
 import { initSaveQuoteModal, openSaveQuoteModal, closeSaveQuoteModal } from './components/save-quote-modal.js';
 import { initPrintListeners, printDocument } from './modules/print-helper.js';
-import { initOutboundTracking } from './modules/analytics.js';
+import { initOutboundTracking, trackEvent } from './modules/analytics.js';
 import { quotesStore } from './modules/quotes-store.js';
 import { clearAllApplicationCache } from './modules/cache-cleaner.js';
 
@@ -1096,6 +1096,10 @@ export function initQuoter() {
     }
 
     if (errorMsgEl) errorMsgEl.style.display = 'none';
+    trackEvent('quoter_file_uploaded', {
+      file_type: file.type || 'unknown',
+      file_size_kb: Math.round((file.size || 0) / 1024),
+    });
     currentRawFile = file;
     currentAttachedFile = {
       ...validation.fileData,
@@ -1300,6 +1304,14 @@ export function initQuoter() {
         canvasSnapshot: canvasSnapshot || null,
         canvasSnapshotUrl: canvasSnapshotUrl || null,
         rotationDeg: currentRotation || 0,
+      });
+
+      trackEvent('add_to_cart', {
+        currency: 'GTQ',
+        value: Number((calculated.totalPriceQ || 0).toFixed(2)),
+        meters: Number((calculated.billableMeters || 0).toFixed(2)),
+        quantity: q,
+        has_cutting: Boolean(cut),
       });
 
       clearDropzoneFile();
@@ -1690,6 +1702,13 @@ export function sendWhatsAppQuote(quote) {
     `¿Qué disponibilidad tienen para entrega esta semana? Muchas gracias.`;
 
   const url = `https://api.whatsapp.com/send?phone=${BUSINESS_CONFIG.phoneWhatsApp}&text=${encodeURIComponent(text)}`;
+  trackEvent('whatsapp_quote_click', {
+    currency: 'GTQ',
+    value: Number((quote.totalPriceQ || 0).toFixed(2)),
+    meters: Number((quote.billableMeters || 0).toFixed(2)),
+    quantity: quote.qty || 0,
+    has_file: Boolean(clientArtUrl),
+  });
   if (typeof window !== 'undefined') {
     window.open(url, '_blank');
   }
