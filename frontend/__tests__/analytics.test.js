@@ -182,6 +182,42 @@ describe('analytics.js — Google Analytics 4 (GA4)', () => {
       cleanup();
     });
 
+    it('rastrea clics en botones con id y acordeones FAQ <summary> como cta_click', () => {
+      window.gtag = vi.fn();
+      document.body.innerHTML = `
+        <button id="btnAddToCart" type="button">  Agregar al   Carrito  </button>
+        <details><summary>¿Resiste agua y lavadas?</summary><p>Sí</p></details>
+      `;
+
+      const cleanup = initOutboundTracking({ force: true });
+
+      document.getElementById('btnAddToCart').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      expect(window.gtag).toHaveBeenCalledWith(
+        'event',
+        'cta_click',
+        expect.objectContaining({
+          element_id: 'btnAddToCart',
+          element_type: 'button',
+          element_text: 'Agregar al Carrito',
+          send_to: 'G-9TZP014DEX',
+        })
+      );
+
+      document.querySelector('summary').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      expect(window.gtag).toHaveBeenCalledWith(
+        'event',
+        'cta_click',
+        expect.objectContaining({
+          element_id: 'summary',
+          element_type: 'summary',
+          element_text: '¿Resiste agua y lavadas?',
+          send_to: 'G-9TZP014DEX',
+        })
+      );
+
+      cleanup();
+    });
+
     it('no envía trackEvent cuando analytics está deshabilitado', () => {
       window.gtag = vi.fn();
       expect(trackEvent('whatsapp_click', { link_url: 'https://wa.me/50254066217' })).toBe(false);
