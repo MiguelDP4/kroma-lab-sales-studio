@@ -85,7 +85,9 @@ export function trackEvent(eventName, params = {}, options = {}) {
 }
 
 /**
- * Registra un listener global delegado para rastrear clics en enlaces de WhatsApp.
+ * Registra un listener global delegado para rastrear:
+ *  - Clics en enlaces de WhatsApp (`whatsapp_click`)
+ *  - Clics en botones con ID o acordeones FAQ `<summary>` (`cta_click`)
  * @param {{ force?: boolean }} [options]
  * @returns {() => void} Función de limpieza para remover el listener
  */
@@ -95,19 +97,36 @@ export function initOutboundTracking(options = {}) {
   }
 
   const handleClick = (event) => {
+    const sourcePath = window.location?.pathname || '/';
+
     const anchor = event.target?.closest?.('a[href]');
-    if (!anchor) return;
+    if (anchor) {
+      const href = anchor.getAttribute('href') || '';
+      if (/wa\.me\/|api\.whatsapp\.com/i.test(href)) {
+        trackEvent(
+          'whatsapp_click',
+          {
+            link_url: href,
+            link_text: (anchor.textContent || '').trim().slice(0, 80),
+            source_path: sourcePath,
+          },
+          options
+        );
+      }
+      return;
+    }
 
-    const href = anchor.getAttribute('href') || '';
-    const isWhatsApp = /wa\.me\/|api\.whatsapp\.com/i.test(href);
-    if (!isWhatsApp) return;
+    const interactive = event.target?.closest?.('button[id], summary');
+    if (!interactive) return;
 
+    const tag = interactive.tagName.toLowerCase();
     trackEvent(
-      'whatsapp_click',
+      'cta_click',
       {
-        link_url: href,
-        link_text: (anchor.textContent || '').trim().slice(0, 80),
-        source_path: window.location?.pathname || '/',
+        element_id: interactive.id || tag,
+        element_type: tag,
+        element_text: (interactive.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 80),
+        source_path: sourcePath,
       },
       options
     );
