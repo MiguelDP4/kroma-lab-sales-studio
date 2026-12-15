@@ -4,6 +4,7 @@
 
 import { store } from './store.js';
 import { updateDocumentSeo } from './modules/seo-manager.js';
+import { trackPageView } from './modules/analytics.js';
 
 export class Router {
   constructor(routes = [], mountElementId = 'app') {
@@ -272,6 +273,7 @@ export class Router {
 
     this.updateActiveNavLinks(route.path);
     updateDocumentSeo(route.path, { isNotFound: Boolean(options?.isNotFound) || route.path === '*' });
+    trackPageView(route.path, typeof document !== 'undefined' ? document.title : '');
   }
 
   updateActiveNavLinks(activePath) {

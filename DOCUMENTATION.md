@@ -243,6 +243,7 @@ kroma-lab-sales-studio/
 │   │       │   ├── skeleton-loader.js  # Esqueletos animados (shimmer) para tablas, kanban, métricas y tarjetas
 │   │       │   └── user-profile-modal.js # Modal de autogestión de perfil de usuario y conmutador de cuentas
 │   │       ├── modules/
+│   │       │   ├── analytics.js        # Integración Google Analytics 4 (G-9TZP014DEX), page_view SPA y clics WhatsApp
 │   │       │   ├── api-client.js       # Cliente HTTP REST tipado con JWT y fallback tolerante a fallos
 │   │       │   ├── cache-cleaner.js    # Limpieza exhaustiva de caché en memoria y borrado de localStorage en logout
 │   │       │   ├── quoter-engine.js    # Motor puro de cálculo matemático de cotización
@@ -992,6 +993,11 @@ Con el objetivo de maximizar el descubrimiento orgánico en Google, Bing y previ
   * `manifest.webmanifest` con configuración regional `es-GT`.
 * **Contenido Semántico Mobile-First (`quoter-view.js` + `views.css`):**
   * Secciones informativas debajo de `#cotizador`: beneficios UV DTF industrial (300 DPI, cama blanca, relieve 3D, Peel & Stick), superficies compatibles B2B, tabla de tarifas por volumen sincronizada con `PRICING_TIERS`, acordeón accesible `<details>` de Preguntas Frecuentes sincronizado con `FAQ_ITEMS` del JSON-LD y footer semántico `#contacto`.
+
+* **Analítica Web Google Analytics 4 (`frontend/index.html` + `frontend/src/js/modules/analytics.js`):**
+  * Propiedad GA4 **Kroma Lab** (`G-9TZP014DEX`, Guatemala GMT-06:00, moneda GTQ) cargada de forma asíncrona en `<head>` únicamente fuera de `localhost`/`127.0.0.1` para no contaminar métricas de producción.
+  * Despacho automático y deduplicado de `page_view` en cada transición de ruta SPA desde `router.js` (`send_page_view: false` en config inicial).
+  * Rastreo delegado de clics salientes hacia WhatsApp (`whatsapp_click`) iniciado en `app.js` mediante `initOutboundTracking()`.
 
 ---
 
