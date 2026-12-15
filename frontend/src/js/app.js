@@ -21,6 +21,7 @@ import { validatePrintFile, readFileAsDataURL, uploadFileToStorage, uploadCanvas
 import { initUserProfileModal, openUserProfileModal, closeUserProfileModal, handleLogout } from './components/user-profile-modal.js';
 import { initSaveQuoteModal, openSaveQuoteModal, closeSaveQuoteModal } from './components/save-quote-modal.js';
 import { initPrintListeners, printDocument } from './modules/print-helper.js';
+import { initOutboundTracking } from './modules/analytics.js';
 import { quotesStore } from './modules/quotes-store.js';
 import { clearAllApplicationCache } from './modules/cache-cleaner.js';
 
@@ -360,6 +361,7 @@ export function initApp() {
   initUserProfileModal();
   initSaveQuoteModal();
   initPrintListeners();
+  initOutboundTracking();
   router.init();
   if (store.state.user?.mustChangePassword) {
     openUserProfileModal('force-change-password');

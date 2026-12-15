@@ -153,6 +153,17 @@
     window.__KROMA_API_URL__ = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
       ? 'http://localhost:4000/api'
       : 'https://kroma-lab-backend-216908488828.us-central1.run.app/api';
+    window.__KROMA_GA_ID__ = 'G-9TZP014DEX';
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    if (window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+      const gaScript = document.createElement('script');
+      gaScript.async = true;
+      gaScript.src = 'https://www.googletagmanager.com/gtag/js?id=G-9TZP014DEX';
+      document.head.appendChild(gaScript);
+      window.gtag('js', new Date());
+      window.gtag('config', 'G-9TZP014DEX', { send_page_view: false });
+    }
     try {
       const k = localStorage.getItem('kromalab_inventory_kardex');
       if (k && (k.includes('MOV-1001') || k.includes('FAC-8921') || k.includes('KL-00039'))) {
