@@ -107,7 +107,7 @@ Configuradas en `backend/.env` (local), `backend/.env.test` (pruebas) y variable
 | `R2_ACCOUNT_ID` | Sí (Prod) | — | ID de cuenta de Cloudflare R2. Si falta en desarrollo, activa almacenamiento simulado local. |
 | `R2_ACCESS_KEY_ID` | Sí (Prod) | — | Access Key ID del bucket R2. |
 | `R2_SECRET_ACCESS_KEY` | Sí (Prod) | — | Secret Access Key del bucket R2. |
-| `R2_BUCKET_NAME` | No | `"kroma-lab-assets"` | Nombre del bucket R2 para artes de impresión (600 DPI) y boletas bancarias. |
+| `R2_BUCKET_NAME` | No | `"kroma-lab-assets"` | Nombre del bucket R2 para artes de impresión (300 DPI) y boletas bancarias. |
 | `R2_PUBLIC_URL` | Sí (Prod) | — | URL pública o dominio personalizado para lectura de vistas previas/comprobantes. |
 
 ### D. Correo Transaccional SMTP (`email.service.ts`)

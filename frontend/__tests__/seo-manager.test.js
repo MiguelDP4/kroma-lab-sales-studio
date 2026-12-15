@@ -92,6 +92,10 @@ describe('SEO Manager — Metadatos Dinámicos, Canónicas y Schema JSON-LD', ()
 
       const faqNode = schema['@graph'].find((n) => n['@type'] === 'FAQPage');
       expect(faqNode.mainEntity.length).toBe(FAQ_ITEMS.length);
+
+      const serialized = JSON.stringify(schema);
+      expect(serialized).toContain('300 DPI');
+      expect(serialized).not.toMatch(/600\s*DPI/i);
     });
 
     it('construye schema SoftwareApplication en "/software"', () => {

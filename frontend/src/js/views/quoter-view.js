@@ -144,7 +144,7 @@ export const quoterView = {
           <div class="form-group" style="margin-top: 1.5rem;">
             <label class="form-label">
               Diseño de Impresión
-              <span class="tip">PNG, JPG, TIFF, PDF a 600 DPI</span>
+              <span class="tip">PNG, JPG, TIFF, PDF a 300 DPI</span>
             </label>
             <div class="upload-dropzone" id="quoterDropzone">
               <input type="file" id="quoterFileInput" accept="image/*,.png,.jpg,.jpeg,.tif,.tiff,.pdf,.svg,.ai,.psd" style="display: none;">
@@ -345,7 +345,7 @@ export const quoterView = {
       <div class="seo-grid">
         <article class="seo-card">
           <div class="seo-card-icon" aria-hidden="true">🎯</div>
-          <h3>Resolución 600 DPI y Cama Blanca</h3>
+          <h3>Resolución 300 DPI y Cama Blanca</h3>
           <p>
             Impresión fotográfica industrial con tinta blanca de alta opacidad que conserva los colores reales sobre vidrio transparente, acero oscuro o madera.
           </p>
@@ -434,7 +434,7 @@ export const quoterView = {
         <div class="seo-footer-brand">
           <h2 id="seo-contact-heading" class="seo-footer-title">Kroma Lab Guatemala</h2>
           <p class="seo-footer-desc">
-            Taller especializado en maquila e impresión UV DTF industrial en Villa Nueva y Área Metropolitana de Guatemala. Calidad fotográfica a 600 DPI y envíos seguros a todo el país.
+            Taller especializado en maquila e impresión UV DTF industrial en Villa Nueva y Área Metropolitana de Guatemala. Calidad fotográfica a 300 DPI y envíos seguros a todo el país.
           </p>
           <p class="seo-footer-meta">
             📍 Villa Nueva, Guatemala • 🚚 Envíos vía Guatex, Forza y Cargo Expreso
