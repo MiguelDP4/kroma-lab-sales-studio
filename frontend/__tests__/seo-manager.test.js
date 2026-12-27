@@ -5,6 +5,7 @@ import {
   INDEX_ROBOTS,
   NOINDEX_ROBOTS,
   FAQ_ITEMS,
+  buildPricingFaqAnswer,
   normalizeSeoPath,
   getRouteSeoMeta,
   buildStructuredDataForRoute,
@@ -95,7 +96,25 @@ describe('SEO Manager — Metadatos Dinámicos, Canónicas y Schema JSON-LD', ()
 
       const serialized = JSON.stringify(schema);
       expect(serialized).toContain('300 DPI');
+      expect(serialized).toContain('Q115');
+      expect(serialized).not.toContain('Q150');
       expect(serialized).not.toMatch(/600\s*DPI/i);
+    });
+
+    it('buildPricingFaqAnswer construye el texto de FAQ #2 con tarifas dinámicas y fallback seguro', () => {
+      const defaultAnswer = buildPricingFaqAnswer();
+      expect(defaultAnswer).toContain('Q115.00');
+      expect(defaultAnswer).toContain('Q115/m');
+      expect(defaultAnswer).toContain('Q95/m');
+
+      const customAnswer = buildPricingFaqAnswer(120, 90);
+      expect(customAnswer).toContain('Q120.00');
+      expect(customAnswer).toContain('Q120/m');
+      expect(customAnswer).toContain('Q90/m');
+
+      const fallbackAnswer = buildPricingFaqAnswer(NaN, -5);
+      expect(fallbackAnswer).toContain('Q115.00');
+      expect(fallbackAnswer).toContain('Q95/m');
     });
 
     it('construye schema SoftwareApplication en "/software"', () => {

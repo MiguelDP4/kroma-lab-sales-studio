@@ -10,7 +10,7 @@ import { usersStore } from './modules/users-store.js';
  * Manejo de logo, roles en navbar, enrutador SPA y cotizador interactivo.
  */
 
-import { store } from './store.js';
+import { store, isJwtExpired } from './store.js';
 import { calculateQuote, calculateMaxStickersInMeters, getTierRate } from './modules/quoter-engine.js';
 import { drawRollCanvas, generateCanvasSnapshot } from './modules/roll-simulator.js';
 import { BUSINESS_CONFIG, PRICING_TIERS, applyDynamicPricingTiers } from '../shared/business-config.js';
@@ -25,7 +25,7 @@ import { initOutboundTracking, trackEvent } from './modules/analytics.js';
 import { quotesStore } from './modules/quotes-store.js';
 import { clearAllApplicationCache } from './modules/cache-cleaner.js';
 
-import { quoterView, renderSeoPricingTiers } from './views/quoter-view.js';
+import { quoterView, renderSeoPricingTiers, getDynamicPricingFaqText } from './views/quoter-view.js';
 import {
   PRICING_ERROR_MESSAGE,
   renderPricingInlineSkeleton,
@@ -139,6 +139,10 @@ export async function initBackendSync() {
             apiClient.setToken(res.token);
           }
         } catch (_) {}
+      }
+      if (apiClient.token && isJwtExpired(apiClient.token)) {
+        apiClient.clearToken();
+        store.clearUser();
       }
       if (apiClient.token) {
         try {
@@ -536,6 +540,7 @@ export function initMobileNav() {
  */
 export function syncNavbarRole(role) {
   const salesStudioTag = document.getElementById('salesStudioTag');
+  const sidebarBrandBadge = document.getElementById('sidebarBrandBadge');
   const navLinksContainer = document.getElementById('navRoleLinks');
   const userChipName = document.getElementById('userChipName');
   const userChipAvatar = document.getElementById('userChipAvatar');
@@ -548,16 +553,19 @@ export function syncNavbarRole(role) {
   if (salesStudioTag) {
     salesStudioTag.style.display = isStaff ? 'inline-block' : 'none';
   }
+  if (sidebarBrandBadge) {
+    sidebarBrandBadge.textContent = isStaff ? 'Sales Studio UV DTF' : 'UV DTF Industrial';
+  }
 
   // Actualizar tarjeta de usuario y chip
   const currentUser = store.state.user;
   const currentName = currentUser?.name;
 
   if (role === 'ADMIN') {
-    if (userChipName) userChipName.textContent = currentName ? `${currentName} (Admin)` : 'Miguel Dubois (Admin)';
+    if (userChipName) userChipName.textContent = currentName ? `${currentName} (Admin)` : 'Administrador';
     if (userChipAvatar) userChipAvatar.textContent = '👑';
-    if (sidebarUserName) sidebarUserName.textContent = currentName || 'Miguel Dubois';
-    if (sidebarUserAvatar) sidebarUserAvatar.textContent = currentName ? currentName[0].toUpperCase() : 'M';
+    if (sidebarUserName) sidebarUserName.textContent = currentName || 'Administrador';
+    if (sidebarUserAvatar) sidebarUserAvatar.textContent = currentName ? currentName[0].toUpperCase() : 'A';
     if (sidebarUserRole) sidebarUserRole.textContent = 'ADMINISTRADOR';
   } else if (role === 'EMPLOYEE') {
     if (userChipName) userChipName.textContent = currentName || 'Operador Taller';
@@ -1388,6 +1396,50 @@ export function initQuoter() {
     document.addEventListener('click', window.__kromaRetryPricingHandler);
   }
 
+  // Vincular Barra Fija Inferior Móvil (Sticky Bottom Bar)
+  const mobileStickyBar = document.getElementById('mobileStickyQuoteBar');
+  const mobileStickyScrollBtn = document.getElementById('mobileStickyScrollBtn');
+  const mobileStickyWhatsAppBtn = document.getElementById('mobileStickyWhatsAppBtn');
+
+  if (mobileStickyScrollBtn && !mobileStickyScrollBtn.dataset.bound) {
+    mobileStickyScrollBtn.dataset.bound = 'true';
+    mobileStickyScrollBtn.addEventListener('click', () => {
+      const target = document.getElementById('calcResultsPanel') || document.querySelector('.total-box');
+      if (target && typeof target.scrollIntoView === 'function') {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  }
+
+  if (mobileStickyWhatsAppBtn && !mobileStickyWhatsAppBtn.dataset.bound) {
+    mobileStickyWhatsAppBtn.dataset.bound = 'true';
+    mobileStickyWhatsAppBtn.addEventListener('click', () => {
+      const activeQuote = store.state.activeQuote;
+      if (activeQuote) {
+        sendWhatsAppQuote(activeQuote);
+      }
+    });
+  }
+
+  if (typeof window !== 'undefined') {
+    if (window.__kromaStickyObserver) {
+      window.__kromaStickyObserver.disconnect();
+      window.__kromaStickyObserver = null;
+    }
+    const totalBoxEl = document.querySelector('.calc-results-panel .total-box');
+    if (mobileStickyBar && totalBoxEl && typeof IntersectionObserver !== 'undefined') {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          const isVisible = entries.some((entry) => entry.isIntersecting);
+          mobileStickyBar.classList.toggle('is-hidden', isVisible);
+        },
+        { threshold: 0.15 }
+      );
+      observer.observe(totalBoxEl);
+      window.__kromaStickyObserver = observer;
+    }
+  }
+
   // Cálculo inicial
   handleCalculate();
 }
@@ -1441,15 +1493,20 @@ export function renderQuoteResults(quote) {
     setEl('resTierRate', `Q${quote.tierRate.toFixed(2)} / m`);
     setEl('resTotalPrice', `Q${quote.totalPriceQ.toFixed(2)}`);
     setEl('resUnitHint', `Costo aprox: Q${quote.unitPriceQ.toFixed(2)} por sticker ${quote.includeCutting ? '(impreso y cortado)' : ''}`);
+    setEl('mobileStickyTotalPrice', `Q${quote.totalPriceQ.toFixed(2)}`);
   } else if (isPricingError) {
     setHtml('resTierRate', '<span class="pricing-error-inline" role="alert">No disponible</span>');
     setHtml('resTotalPrice', renderPricingErrorState({ compact: true }));
     setHtml('resUnitHint', '<button type="button" class="btn-retry-pricing btn-retry-pricing-inline" data-retry-pricing="true">↻ Reintentar</button>');
+    setHtml('mobileStickyTotalPrice', '<span class="pricing-error-inline">No disponible</span>');
   } else {
     setHtml('resTierRate', renderPricingInlineSkeleton('96px', '18px', 'Cargando tarifa por metro...'));
     setHtml('resTotalPrice', renderPricingTotalSkeleton());
     setHtml('resUnitHint', renderPricingInlineSkeleton('165px', '14px', 'Cargando costo por sticker...'));
+    setHtml('mobileStickyTotalPrice', renderPricingInlineSkeleton('78px', '22px', 'Cargando total...'));
   }
+
+  setEl('mobileStickyMeta', `${quote.billableMeters.toFixed(2)} m · ${quote.qty} pzas · Ver desglose ↓`);
 
   // Actualizar aviso de flete en total-box según umbral de envío gratis
   const totalFreightNoticeEl = document.getElementById('totalFreightNotice');
@@ -1599,6 +1656,16 @@ function syncPricingTiersGridDom(status) {
     const tiersGrid = document.getElementById('seoPricingTiersGrid');
     if (tiersGrid) {
       tiersGrid.innerHTML = renderSeoPricingTiers(status);
+    }
+    if (status === 'loaded') {
+      const faqPricingEl = document.getElementById('faqPricingAnswer');
+      if (faqPricingEl) {
+        faqPricingEl.textContent = getDynamicPricingFaqText();
+      }
+      const heroBaseRateEl = document.getElementById('heroBaseRatePrice');
+      if (heroBaseRateEl && PRICING_TIERS?.[0]?.ratePerMeterQ) {
+        heroBaseRateEl.textContent = `Q${Number(PRICING_TIERS[0].ratePerMeterQ).toFixed(0)}/m`;
+      }
     }
   }
 }

@@ -4,7 +4,7 @@
  */
 
 import { BUSINESS_CONFIG, PRICING_TIERS } from '../../shared/business-config.js';
-import { FAQ_ITEMS } from '../modules/seo-manager.js';
+import { FAQ_ITEMS, buildPricingFaqAnswer } from '../modules/seo-manager.js';
 import { store } from '../store.js';
 import {
   renderPricingInlineSkeleton,
@@ -30,17 +30,23 @@ export function renderSeoPricingTiers(status = store.state.pricingStatus) {
 }
 
 function renderSeoFaqItems() {
-  return FAQ_ITEMS.map((item) => `
+  return FAQ_ITEMS.map((item, idx) => `
     <details class="seo-faq-item">
       <summary class="seo-faq-summary">
         <span>${item.question}</span>
         <span class="seo-faq-chevron" aria-hidden="true">+</span>
       </summary>
       <div class="seo-faq-answer">
-        <p>${item.answer}</p>
+        <p${idx === 1 ? ' id="faqPricingAnswer"' : ''}>${item.answer}</p>
       </div>
     </details>
   `).join('');
+}
+
+export function getDynamicPricingFaqText() {
+  const baseRate = PRICING_TIERS?.[0]?.ratePerMeterQ;
+  const wholesaleRate = PRICING_TIERS?.[PRICING_TIERS.length - 1]?.ratePerMeterQ;
+  return buildPricingFaqAnswer(baseRate || 115, wholesaleRate || 95);
 }
 
 export const quoterView = {
@@ -74,18 +80,57 @@ export const quoterView = {
         : renderPricingInlineSkeleton('210px', '14px', 'Cargando política de envíos...');
 
     const initialShippingBarWidth = pricingStatus === 'loaded' ? '25%' : '0%';
+    const heroBaseRateText = pricingStatus === 'loaded'
+      ? `Q${Number(PRICING_TIERS?.[0]?.ratePerMeterQ || 115).toFixed(0)}`
+      : 'Q115';
 
     return `
-    <!-- Hero / Encabezado Comercial -->
-    <div style="text-align: center; max-width: 820px; margin: 2rem auto 1.5rem;">
-      <span class="badge">Tecnología Industrial UV DTF en Guatemala</span>
-      <h1 style="font-size: clamp(2rem, 4.5vw, 3rem); font-weight: 800; margin: 1rem 0; line-height: 1.2; letter-spacing: -0.02em;">
-        Calcula tu tiraje por metro lineal en tiempo real
-      </h1>
-      <p style="color: var(--text-secondary); font-size: clamp(1rem, 2vw, 1.15rem); line-height: 1.6;">
-        Impresión con lámpara LED UV, cama blanca fotográfica, barniz con relieve 3D y adherencia permanente sobre superficies rígidas.
-      </p>
-    </div>
+    <!-- Hero / Encabezado Comercial con Foto Real de Producto -->
+    <section class="hero-showcase" aria-labelledby="hero-main-heading">
+      <div class="hero-showcase-copy">
+        <span class="badge">Maquila UV DTF Industrial en Guatemala</span>
+        <h1 id="hero-main-heading" class="hero-showcase-title">
+          Stickers UV DTF con relieve 3D listos para pegar en tus productos
+        </h1>
+        <p class="hero-showcase-subtitle">
+          Maquila por metro lineal (30 × 100 cm) para marcas y emprendedores desde <strong id="heroBaseRatePrice">${heroBaseRateText}/m</strong> con archivo listo a 300 DPI. Cama blanca fotográfica y barniz brillante sin calor ni plancha.
+        </p>
+
+        <div class="hero-trust-pills" aria-label="Características del UV DTF">
+          <span class="hero-trust-pill">✨ Relieve 3D</span>
+          <span class="hero-trust-pill">💧 Impermeable</span>
+          <span class="hero-trust-pill">🧲 Sin calor</span>
+          <span class="hero-trust-pill">🚚 Envíos a todo el país</span>
+        </div>
+
+        <div class="hero-cta-row">
+          <a href="#cotizador" class="btn btn-primary hero-cta-primary">
+            <span>🧮 Cotizar mi pedido ahora</span>
+            <span aria-hidden="true">↓</span>
+          </a>
+          <a href="https://api.whatsapp.com/send?phone=${BUSINESS_CONFIG.phoneWhatsApp}&text=${encodeURIComponent('Hola Kroma Lab, me interesa cotizar maquila de impresión UV DTF por metro lineal.')}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary hero-cta-secondary">
+            <span>💬 WhatsApp directo</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="hero-showcase-media">
+        <div class="hero-bodegon-frame">
+          <img
+            src="/src/assets/bodegon-uv-dtf.webp"
+            alt="Termos, pachones y tazas reales personalizados con stickers UV DTF de Kroma Lab con relieve 3D"
+            width="900"
+            height="681"
+            loading="eager"
+            fetchpriority="high"
+            class="hero-bodegon-img"
+          >
+        </div>
+        <p class="hero-bodegon-caption">
+          Acabado real sobre termos de acero, tumblers y cerámica con tinta blanca + barniz UV.
+        </p>
+      </div>
+    </section>
 
     <!-- SECCIÓN DE CALCULADORA Y SIMULADOR -->
     <section class="calculator-section" id="cotizador">
@@ -240,7 +285,7 @@ export const quoterView = {
         </div>
 
         <!-- Panel 2: Desglose Técnico y Financiero -->
-        <div class="calc-card calc-results-panel">
+        <div class="calc-card calc-results-panel" id="calcResultsPanel">
           <div>
             <h2 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 1.25rem; color: var(--text-primary);">
               2. Desglose del Pedido
@@ -452,6 +497,19 @@ export const quoterView = {
         </div>
       </div>
     </footer>
+
+    <!-- Barra Fija Inferior Móvil (Sticky Bottom Bar para Conversión en Celular) -->
+    <div id="mobileStickyQuoteBar" class="mobile-sticky-quote-bar" role="region" aria-label="Resumen rápido de cotización">
+      <button type="button" id="mobileStickyScrollBtn" class="mobile-sticky-summary" aria-label="Ver desglose completo del pedido">
+        <span class="mobile-sticky-label">Total estimado</span>
+        <span class="mobile-sticky-price" id="mobileStickyTotalPrice">${initialTotalPriceHtml}</span>
+        <span class="mobile-sticky-meta" id="mobileStickyMeta">1.00 m · 50 pzas · Ver desglose ↓</span>
+      </button>
+      <button type="button" id="mobileStickyWhatsAppBtn" class="btn btn-whatsapp mobile-sticky-wa-btn" aria-label="Consultar esta cotización por WhatsApp">
+        <span aria-hidden="true">💬</span>
+        <span>WhatsApp</span>
+      </button>
+    </div>
   `;
   },
   onMount: () => {
