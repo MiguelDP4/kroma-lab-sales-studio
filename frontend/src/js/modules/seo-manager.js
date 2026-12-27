@@ -9,6 +9,14 @@ export const DEFAULT_OG_IMAGE = `${SITE_BASE_URL}/og-image.png`;
 export const INDEX_ROBOTS = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
 export const NOINDEX_ROBOTS = 'noindex, nofollow';
 
+export function buildPricingFaqAnswer(baseRateQ = 115, wholesaleRateQ = 95) {
+  const baseNum = Number(baseRateQ);
+  const wholesaleNum = Number(wholesaleRateQ);
+  const safeBase = Number.isFinite(baseNum) && baseNum > 0 ? baseNum : 115;
+  const safeWholesale = Number.isFinite(wholesaleNum) && wholesaleNum > 0 ? wholesaleNum : 95;
+  return `El pedido mínimo es de 1 metro lineal (Q${safeBase.toFixed(2)}) sobre nuestra bobina industrial Audley de 28 cm de ancho útil con 3 mm de separación técnica entre diseños. El precio baja automáticamente por volumen desde Q${safeBase.toFixed(0)}/m (1–2 m) hasta Q${safeWholesale.toFixed(0)}/m en pedidos de 20 metros o más.`;
+}
+
 export const FAQ_ITEMS = [
   {
     question: '¿Qué es la impresión UV DTF y en qué superficies se adhiere?',
@@ -16,7 +24,7 @@ export const FAQ_ITEMS = [
   },
   {
     question: '¿Cuál es el pedido mínimo y cómo se calcula el precio por metro?',
-    answer: 'El pedido mínimo es de 1 metro lineal (Q150.00) sobre nuestra bobina industrial Audley de 28 cm de ancho útil con 3 mm de separación técnica entre diseños. El precio baja automáticamente por volumen desde Q150/m (1–2 m) hasta Q95/m en pedidos de 20 metros o más.',
+    answer: buildPricingFaqAnswer(115, 95),
   },
   {
     question: '¿Qué formato y resolución deben tener mis archivos de diseño?',
@@ -192,7 +200,7 @@ export function buildStructuredDataForRoute(canonicalPath) {
           image: DEFAULT_OG_IMAGE,
           description: PUBLIC_SEO_ROUTES['/'].description,
           telephone: '+50254066217',
-          priceRange: 'Q95 - Q150 / metro lineal',
+          priceRange: 'Q95 - Q115 / metro lineal',
           currenciesAccepted: 'GTQ',
           address: {
             '@type': 'PostalAddress',
@@ -223,7 +231,7 @@ export function buildStructuredDataForRoute(canonicalPath) {
                 priceSpecification: {
                   '@type': 'PriceSpecification',
                   minPrice: '95.00',
-                  maxPrice: '150.00',
+                  maxPrice: '115.00',
                   priceCurrency: 'GTQ',
                 },
               },

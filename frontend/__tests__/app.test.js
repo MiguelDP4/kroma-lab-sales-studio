@@ -463,10 +463,10 @@ describe('App — Inicialización y DOM', () => {
       });
       fileInput.dispatchEvent(new Event('change'));
 
-      await new Promise(r => setTimeout(r, 200));
-
       // Verificar que se muestre el estado de archivo seleccionado
-      expect(emptyState.style.display).toBe('none');
+      await vi.waitFor(() => {
+        expect(emptyState.style.display).toBe('none');
+      }, { timeout: 2000 });
       expect(selectedState.style.display).toBe('flex');
       expect(uploadBadge.style.display).toBe('inline-block');
       expect(uploadBadge.textContent).toContain('Listo para cotizar');
@@ -1388,6 +1388,113 @@ describe('App — Inicialización y DOM', () => {
       expect(document.getElementById('seoPricingTiersGrid').textContent).toContain(
         'No se pudieron cargar los precios, inténtelo más tarde'
       );
+    });
+  });
+
+  describe('Hero Comercial con Bodegón, FAQ Dinámico y Barra Sticky Móvil', () => {
+    it('renderiza el Hero con el bodegón real y sincroniza el precio del Hero y FAQ #2 con tarifas dinámicas', async () => {
+      initApp();
+      vi.spyOn(apiClient.settings, 'getQuoterSettings').mockResolvedValueOnce({
+        success: true,
+        shipping: { capital: 575, interior: 1000 },
+        pricingTiers: {
+          rateTier1: 115,
+          rateTier2: 110,
+          rateTier3: 105,
+          rateTier4: 100,
+          rateTier5: 95,
+        },
+      });
+      await loadDynamicQuoterSettings({ forceLoading: true });
+
+      const heroImg = document.querySelector('.hero-bodegon-img');
+      expect(heroImg).not.toBeNull();
+      expect(heroImg.getAttribute('src')).toBe('/src/assets/bodegon-uv-dtf.webp');
+
+      const heroBaseRateEl = document.getElementById('heroBaseRatePrice');
+      expect(heroBaseRateEl.textContent).toBe('Q115/m');
+
+      const faqPricingEl = document.getElementById('faqPricingAnswer');
+      expect(faqPricingEl).not.toBeNull();
+      expect(faqPricingEl.textContent).toContain('Q115.00');
+      expect(faqPricingEl.textContent).toContain('Q115/m');
+      expect(faqPricingEl.textContent).toContain('Q95/m');
+      expect(faqPricingEl.textContent).not.toContain('Q150');
+    });
+
+    it('actualiza la barra sticky móvil, dispara scroll al desglose, abre WhatsApp y alterna visibilidad con IntersectionObserver', async () => {
+      let observerCallback = null;
+      const observeSpy = vi.fn();
+      const disconnectSpy = vi.fn();
+      const OriginalIO = globalThis.IntersectionObserver;
+      globalThis.IntersectionObserver = vi.fn((cb) => {
+        observerCallback = cb;
+        return { observe: observeSpy, disconnect: disconnectSpy };
+      });
+
+      try {
+        initApp();
+        vi.spyOn(apiClient.settings, 'getQuoterSettings').mockResolvedValueOnce({
+          success: true,
+          shipping: { capital: 575, interior: 1000 },
+          pricingTiers: {
+            rateTier1: 115,
+            rateTier2: 110,
+            rateTier3: 105,
+            rateTier4: 100,
+            rateTier5: 95,
+          },
+        });
+        await loadDynamicQuoterSettings({ forceLoading: true });
+
+        const stickyBar = document.getElementById('mobileStickyQuoteBar');
+        const totalBox = document.getElementById('quoterTotalBox');
+        const totalPlaceholder = document.getElementById('quoterTotalPlaceholder');
+        const stickyPrice = document.getElementById('mobileStickyTotalPrice');
+        const stickyMeta = document.getElementById('mobileStickyMeta');
+        const scrollBtn = document.getElementById('mobileStickyScrollBtn');
+        const waBtn = document.getElementById('mobileStickyWhatsAppBtn');
+
+        // Antes de interactuar, tanto el total en Panel 2 como la píldora flotante están ocultos
+        expect(stickyBar).not.toBeNull();
+        expect(stickyBar.classList.contains('is-awaiting-interaction')).toBe(true);
+        expect(totalBox.classList.contains('is-awaiting-interaction')).toBe(true);
+        expect(totalPlaceholder.style.display).toBe('flex');
+
+        // Al interactuar con cualquier campo del cotizador se revelan ambos
+        const qtyInput = document.getElementById('stickerQty');
+        qtyInput.value = '50';
+        qtyInput.dispatchEvent(new Event('input', { bubbles: true }));
+
+        expect(stickyBar.classList.contains('is-awaiting-interaction')).toBe(false);
+        expect(totalBox.classList.contains('is-awaiting-interaction')).toBe(false);
+        expect(totalPlaceholder.style.display).toBe('none');
+        expect(stickyPrice.textContent).toBe('Q115.00');
+        expect(stickyMeta.textContent).toContain('1.00 m');
+        expect(stickyMeta.textContent).toContain('50 pzas');
+
+        // Scroll suave hacia el panel de resultados
+        const resultsPanel = document.getElementById('calcResultsPanel');
+        resultsPanel.scrollIntoView = vi.fn();
+        scrollBtn.click();
+        expect(resultsPanel.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+
+        // Botón WhatsApp abre el enlace con la cotización activa
+        const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+        waBtn.click();
+        expect(openSpy).toHaveBeenCalledTimes(1);
+        expect(openSpy.mock.calls[0][0]).toContain('api.whatsapp.com/send');
+        openSpy.mockRestore();
+
+        // IntersectionObserver oculta la barra cuando .total-box es visible
+        expect(observeSpy).toHaveBeenCalled();
+        observerCallback([{ isIntersecting: true }]);
+        expect(stickyBar.classList.contains('is-hidden')).toBe(true);
+        observerCallback([{ isIntersecting: false }]);
+        expect(stickyBar.classList.contains('is-hidden')).toBe(false);
+      } finally {
+        globalThis.IntersectionObserver = OriginalIO;
+      }
     });
   });
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { store } from '../src/js/store.js';
+import { store, isJwtExpired } from '../src/js/store.js';
 
 describe('Store — Manejo Reactivo de Estado Global', () => {
   beforeEach(() => {
@@ -142,5 +142,48 @@ describe('Store — Manejo Reactivo de Estado Global', () => {
     });
     store.clearUser();
     spyRemove.mockRestore();
+  });
+
+  it('isJwtExpired detecta tokens JWT expirados, vigentes y formatos no-JWT', () => {
+    const makeJwt = (payloadObj) => {
+      const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+      const payload = btoa(JSON.stringify(payloadObj));
+      return `${header}.${payload}.signature`;
+    };
+
+    const expiredJwt = makeJwt({ exp: Math.floor(Date.now() / 1000) - 60 });
+    const validJwt = makeJwt({ exp: Math.floor(Date.now() / 1000) + 3600 });
+    const noExpJwt = makeJwt({ sub: 'USR_1' });
+
+    expect(isJwtExpired(expiredJwt)).toBe(true);
+    expect(isJwtExpired(validJwt)).toBe(false);
+    expect(isJwtExpired(noExpJwt)).toBe(false);
+    expect(isJwtExpired('token-no-jwt')).toBe(false);
+    expect(isJwtExpired(null)).toBe(false);
+    expect(isJwtExpired('a.!!!invalid-base64!!!.c')).toBe(false);
+  });
+
+  it('getInitialSession descarta sesiones con JWT expirado o sin token para evitar destellos de rol', () => {
+    const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+    const payload = btoa(JSON.stringify({ exp: Math.floor(Date.now() / 1000) - 120 }));
+    const expiredJwt = `${header}.${payload}.sig`;
+
+    localStorage.setItem('kromalab_jwt_token', expiredJwt);
+    localStorage.setItem('kromalab_user_session', JSON.stringify({
+      user: { id: 'USR_ADMIN', name: 'Miguel Dubois', role: 'ADMIN' },
+      permissions: ['*'],
+    }));
+
+    expect(store.getInitialSession()).toBeNull();
+    expect(localStorage.getItem('kromalab_user_session')).toBeNull();
+    expect(localStorage.getItem('kromalab_jwt_token')).toBeNull();
+
+    // Sesión huérfana sin token también se descarta
+    localStorage.setItem('kromalab_user_session', JSON.stringify({
+      user: { id: 'USR_ORPHAN', name: 'Admin', role: 'ADMIN' },
+      permissions: [],
+    }));
+    expect(store.getInitialSession()).toBeNull();
+    expect(localStorage.getItem('kromalab_user_session')).toBeNull();
   });
 });

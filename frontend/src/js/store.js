@@ -3,6 +3,32 @@
  * Gestiona el tema visual (light/dark), la sesión de usuario persistente y la cotización activa.
  */
 
+/**
+ * Verifica de forma síncrona si un token JWT (header.payload.signature) ya expiró.
+ * Si el token no tiene formato JWT de 3 segmentos (ej. tokens sintéticos en tests), retorna false.
+ * @param {string|null} token
+ * @returns {boolean}
+ */
+export function isJwtExpired(token) {
+  if (!token || typeof token !== 'string') return false;
+  const parts = token.split('.');
+  if (parts.length !== 3) return false;
+  try {
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
+    const decoded = typeof atob === 'function'
+      ? atob(padded)
+      : Buffer.from(padded, 'base64').toString('utf8');
+    const payload = JSON.parse(decoded);
+    if (typeof payload.exp === 'number') {
+      return payload.exp * 1000 <= Date.now();
+    }
+  } catch (_) {
+    return false;
+  }
+  return false;
+}
+
 class StateStore {
   constructor() {
     const savedSession = this.getInitialSession();
@@ -32,16 +58,34 @@ class StateStore {
 
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && parsed.user) {
+        const resolvedToken = token || parsed?.token || null;
+        if (parsed && parsed.user && resolvedToken && !isJwtExpired(resolvedToken)) {
           return {
             user: parsed.user,
-            token: token || parsed.token || null,
+            token: resolvedToken,
             permissions: parsed.permissions || [],
           };
         }
+        // Limpiar sesión expirada o huérfana antes del primer renderizado para evitar destellos de rol
+        this._clearStoredSession();
       }
     } catch (_) {}
     return null;
+  }
+
+  _clearStoredSession() {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.removeItem('kromalab_user_session');
+        localStorage.removeItem('kromalab_jwt_token');
+        localStorage.removeItem('kromalab_remember_me');
+      }
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.removeItem('kromalab_user_session');
+        sessionStorage.removeItem('kromalab_jwt_token');
+        sessionStorage.removeItem('kromalab_remember_me');
+      }
+    } catch (_) {}
   }
 
   getInitialTheme() {
