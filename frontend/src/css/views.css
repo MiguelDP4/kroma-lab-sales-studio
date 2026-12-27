@@ -4409,6 +4409,45 @@ html[data-theme="light"] .hero-bodegon-img {
   pointer-events: none;
 }
 
+.mobile-sticky-quote-bar.is-awaiting-interaction,
+.total-box.is-awaiting-interaction,
+.minimum-notice.is-awaiting-interaction {
+  display: none !important;
+}
+
+.total-box-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.4rem;
+  padding: 1.35rem 1rem;
+  margin: 1rem 0;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface-elevated);
+  border: 1.5px dashed var(--border-color);
+}
+
+.total-placeholder-icon {
+  font-size: 1.55rem;
+  line-height: 1;
+}
+
+.total-placeholder-title {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.total-placeholder-desc {
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+  margin: 0;
+  max-width: 34ch;
+}
+
 .mobile-sticky-summary {
   display: flex;
   flex-direction: column;

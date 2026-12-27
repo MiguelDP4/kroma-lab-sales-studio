@@ -322,10 +322,19 @@ export const quoterView = {
             <div id="rowOptimizationNotice" class="minimum-notice" style="display: none; background: rgba(28, 114, 147, 0.08); border: 1px solid var(--border-color); border-left: 4px solid var(--cerulean); padding: 0.85rem 1rem; border-radius: var(--radius-md); margin: 0.85rem 0;"></div>
 
             <!-- Aviso de aprovechamiento de metro mínimo -->
-            <div id="minimumNotice" class="minimum-notice" style="display: none;"></div>
+            <div id="minimumNotice" class="minimum-notice is-awaiting-interaction" style="display: none;"></div>
 
-            <!-- Caja de Total en Quetzales -->
-            <div class="total-box">
+            <!-- Estado inicial antes de que el usuario interactúe con el cotizador -->
+            <div class="total-box-placeholder" id="quoterTotalPlaceholder">
+              <div class="total-placeholder-icon" aria-hidden="true">🧮</div>
+              <div class="total-placeholder-title">Ingresa las medidas de tu diseño</div>
+              <p class="total-placeholder-desc">
+                Ajusta el ancho, alto, cantidad o sube tu archivo para ver el total estimado al instante.
+              </p>
+            </div>
+
+            <!-- Caja de Total en Quetzales (se revela tras la primera interacción) -->
+            <div class="total-box is-awaiting-interaction" id="quoterTotalBox">
               <div class="total-label">Total Estimado en Quetzales</div>
               <div class="total-price" id="resTotalPrice">${initialTotalPriceHtml}</div>
               <div class="unit-price-hint" id="resUnitHint">${initialUnitHintHtml}</div>
@@ -498,8 +507,8 @@ export const quoterView = {
       </div>
     </footer>
 
-    <!-- Precio Flotante Compacto en Esquina Inferior Derecha (Móvil < 768px) -->
-    <div id="mobileStickyQuoteBar" class="mobile-sticky-quote-bar" role="region" aria-label="Resumen rápido de cotización">
+    <!-- Precio Flotante Compacto en Esquina Inferior Derecha (Móvil < 900px, oculto hasta interactuar) -->
+    <div id="mobileStickyQuoteBar" class="mobile-sticky-quote-bar is-awaiting-interaction" role="region" aria-label="Resumen rápido de cotización">
       <button type="button" id="mobileStickyScrollBtn" class="mobile-sticky-summary" aria-label="Ver desglose completo del pedido">
         <span class="mobile-sticky-top-row">
           <span class="mobile-sticky-label">Total</span>

@@ -1448,12 +1448,27 @@ describe('App — Inicialización y DOM', () => {
         await loadDynamicQuoterSettings({ forceLoading: true });
 
         const stickyBar = document.getElementById('mobileStickyQuoteBar');
+        const totalBox = document.getElementById('quoterTotalBox');
+        const totalPlaceholder = document.getElementById('quoterTotalPlaceholder');
         const stickyPrice = document.getElementById('mobileStickyTotalPrice');
         const stickyMeta = document.getElementById('mobileStickyMeta');
         const scrollBtn = document.getElementById('mobileStickyScrollBtn');
         const waBtn = document.getElementById('mobileStickyWhatsAppBtn');
 
+        // Antes de interactuar, tanto el total en Panel 2 como la píldora flotante están ocultos
         expect(stickyBar).not.toBeNull();
+        expect(stickyBar.classList.contains('is-awaiting-interaction')).toBe(true);
+        expect(totalBox.classList.contains('is-awaiting-interaction')).toBe(true);
+        expect(totalPlaceholder.style.display).toBe('flex');
+
+        // Al interactuar con cualquier campo del cotizador se revelan ambos
+        const qtyInput = document.getElementById('stickerQty');
+        qtyInput.value = '50';
+        qtyInput.dispatchEvent(new Event('input', { bubbles: true }));
+
+        expect(stickyBar.classList.contains('is-awaiting-interaction')).toBe(false);
+        expect(totalBox.classList.contains('is-awaiting-interaction')).toBe(false);
+        expect(totalPlaceholder.style.display).toBe('none');
         expect(stickyPrice.textContent).toBe('Q115.00');
         expect(stickyMeta.textContent).toContain('1.00 m');
         expect(stickyMeta.textContent).toContain('50 pzas');

@@ -765,6 +765,61 @@ export function initQuoter() {
   let currentQuoteMode = (modeMetersRadio && modeMetersRadio.checked) ? 'meters' : 'stickers';
   let lastStickerQty = 50;
   let lastMetersQty = 1;
+  let hasInteractedWithQuoter = false;
+
+  function syncQuoterInteractionVisibility() {
+    const totalBox = document.getElementById('quoterTotalBox');
+    const totalPlaceholder = document.getElementById('quoterTotalPlaceholder');
+    const stickyBar = document.getElementById('mobileStickyQuoteBar');
+    const minimumNotice = document.getElementById('minimumNotice');
+
+    if (totalBox) {
+      totalBox.classList.toggle('is-awaiting-interaction', !hasInteractedWithQuoter);
+    }
+    if (totalPlaceholder) {
+      totalPlaceholder.style.display = hasInteractedWithQuoter ? 'none' : 'flex';
+    }
+    if (stickyBar) {
+      stickyBar.classList.toggle('is-awaiting-interaction', !hasInteractedWithQuoter);
+    }
+    if (minimumNotice) {
+      minimumNotice.classList.toggle('is-awaiting-interaction', !hasInteractedWithQuoter);
+    }
+  }
+
+  function markQuoterInteracted() {
+    if (hasInteractedWithQuoter) return;
+    hasInteractedWithQuoter = true;
+    syncQuoterInteractionVisibility();
+  }
+
+  if (typeof window !== 'undefined') {
+    window.__hasInteractedWithQuoter = () => hasInteractedWithQuoter;
+  }
+
+  const quoterCard = widthInput.closest('.calc-card');
+  if (quoterCard && !quoterCard.dataset.interactionBound) {
+    quoterCard.dataset.interactionBound = 'true';
+    const onUserInteract = () => {
+      markQuoterInteracted();
+      handleCalculate();
+    };
+    quoterCard.addEventListener('input', onUserInteract);
+    quoterCard.addEventListener('change', onUserInteract);
+    quoterCard.addEventListener('drop', onUserInteract);
+  }
+  if (btnRotate && !btnRotate.dataset.interactionBound) {
+    btnRotate.dataset.interactionBound = 'true';
+    btnRotate.addEventListener('click', () => markQuoterInteracted());
+  }
+  ['btnAddToCart', 'btnSaveQuote', 'btnQuoteWhatsApp'].forEach((btnId) => {
+    const el = document.getElementById(btnId);
+    if (el && !el.dataset.interactionBound) {
+      el.dataset.interactionBound = 'true';
+      el.addEventListener('click', () => markQuoterInteracted());
+    }
+  });
+  syncQuoterInteractionVisibility();
 
   function handleCalculate() {
     const w = parseFloat(widthInput.value) || 5;
