@@ -498,16 +498,17 @@ export const quoterView = {
       </div>
     </footer>
 
-    <!-- Barra Fija Inferior Móvil (Sticky Bottom Bar para Conversión en Celular) -->
+    <!-- Precio Flotante Compacto en Esquina Inferior Derecha (Móvil < 768px) -->
     <div id="mobileStickyQuoteBar" class="mobile-sticky-quote-bar" role="region" aria-label="Resumen rápido de cotización">
       <button type="button" id="mobileStickyScrollBtn" class="mobile-sticky-summary" aria-label="Ver desglose completo del pedido">
-        <span class="mobile-sticky-label">Total estimado</span>
-        <span class="mobile-sticky-price" id="mobileStickyTotalPrice">${initialTotalPriceHtml}</span>
-        <span class="mobile-sticky-meta" id="mobileStickyMeta">1.00 m · 50 pzas · Ver desglose ↓</span>
+        <span class="mobile-sticky-top-row">
+          <span class="mobile-sticky-label">Total</span>
+          <span class="mobile-sticky-price" id="mobileStickyTotalPrice">${initialTotalPriceHtml}</span>
+        </span>
+        <span class="mobile-sticky-meta" id="mobileStickyMeta">1.00 m · 50 pzas ↓</span>
       </button>
-      <button type="button" id="mobileStickyWhatsAppBtn" class="btn btn-whatsapp mobile-sticky-wa-btn" aria-label="Consultar esta cotización por WhatsApp">
+      <button type="button" id="mobileStickyWhatsAppBtn" class="btn btn-whatsapp mobile-sticky-wa-btn" aria-label="Consultar esta cotización por WhatsApp" title="Consultar por WhatsApp">
         <span aria-hidden="true">💬</span>
-        <span>WhatsApp</span>
       </button>
     </div>
   `;

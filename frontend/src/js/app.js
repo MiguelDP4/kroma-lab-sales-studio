@@ -1506,7 +1506,7 @@ export function renderQuoteResults(quote) {
     setHtml('mobileStickyTotalPrice', renderPricingInlineSkeleton('78px', '22px', 'Cargando total...'));
   }
 
-  setEl('mobileStickyMeta', `${quote.billableMeters.toFixed(2)} m · ${quote.qty} pzas · Ver desglose ↓`);
+  setEl('mobileStickyMeta', `${quote.billableMeters.toFixed(2)} m · ${quote.qty} pzas ↓`);
 
   // Actualizar aviso de flete en total-box según umbral de envío gratis
   const totalFreightNoticeEl = document.getElementById('totalFreightNotice');
